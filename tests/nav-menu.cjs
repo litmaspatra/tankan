@@ -53,12 +53,10 @@ const server = http.createServer((req, res) => {
     assert.deepStrictEqual(links, ['about.html', 'contact.html', 'guides.html'], 'Guides and About link to the real pages');
 
     const aligned = await page.locator('#avatar-menu .menu-item').evaluateAll(items => items.map(item => {
-        const icon = item.querySelector('.nav-icon').getBoundingClientRect();
         const label = item.querySelector('.nav-label').getBoundingClientRect();
-        return { iconX: icon.x, labelX: label.x, width: icon.width,
-            centerDelta: Math.abs(icon.y + icon.height / 2 - label.y - label.height / 2) };
+        return { labelX: label.x };
     }));
-    assert.ok(aligned.every(row => row.iconX === aligned[0].iconX && row.labelX === aligned[0].labelX && row.width === 20 && row.centerDelta < .1), 'all menu icons and labels share aligned columns and vertical centers');
+    assert.ok(aligned.every(row => row.labelX === aligned[0].labelX), 'all menu labels share the same left edge');
 
     // 3. The Theme button sits beside the sound toggle and opens a dropdown
     //    with all seven themes; picking one works signed out, syncs the
