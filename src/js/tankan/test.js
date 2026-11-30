@@ -38,8 +38,9 @@
         if (wordBank) return wordBank;
         const all = [...new Set([...HINDI_WORD_BANK, ...FREQUENCY_WORDS, ...OFFICIAL_WORDS])];
         wordBank = { 6: [], 7: [], 8: [] };
+        const BAD = new Set(['काळजो', 'कोऽपि', 'देवोऽपि', 'सोऽपि', 'सोऽहम्', 'मुद्दाई', 'नगरविकास', 'मुख्यसचिव', 'रुपरेखा', 'ह्लादन', 'ह्लादिनी']);
         for (const w of all) {
-            if (!isSuitableWord(w) || !typeable(w)) continue;
+            if (BAD.has(w) || !isSuitableWord(w) || !typeable(w)) continue;
             const n = conv(w).length;
             if (wordBank[n] && (!isInscript() || inscriptOk(w))) wordBank[n].push(w);
         }
