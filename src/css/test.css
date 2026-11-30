@@ -1,0 +1,35 @@
+/* Test tab: timed and paragraph typing tests. Nothing here is saved. */
+#panel-test .tst-row{display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:center;align-items:center;margin:22px 8px 4px;color:var(--text-dim);font-size:.95rem}
+#panel-test .tst-group{display:inline-flex;flex-wrap:wrap;align-items:center;gap:2px}
+#panel-test .tst-sep{opacity:.5;padding:0 4px}
+#panel-test .tst-opt{background:none;border:0;color:inherit;font:inherit;padding:2px 6px;cursor:pointer;border-radius:4px;min-height:0}
+#panel-test .tst-opt:hover{color:var(--text)}
+#panel-test .tst-opt.on{color:var(--accent);text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:2px}
+#panel-test .tst-lbl{opacity:.8;margin-right:4px}
+#panel-test .tst-dot{opacity:.5}
+#panel-test .tst-kb{text-decoration:underline;text-underline-offset:4px;opacity:.9}
+#panel-test .tst-hint{text-align:center;font-size:.8rem;color:var(--text-faint);margin:2px 8px 6px}
+#panel-test .test-canvas{max-width:900px;margin:22px auto 0;padding:0 12px;position:relative;cursor:text}
+#panel-test .test-canvas .text-stream-container{min-height:6.5em}
+#panel-test #test-input{position:absolute;opacity:0;pointer-events:none;width:1px;height:1px;left:0;top:0}
+#panel-test .tst-stats{text-align:center;font-family:'JetBrains Mono',monospace;color:var(--text-dim);margin:18px 0 8px;font-size:1rem}
+#panel-test .tst-help{text-align:center;font-size:.8rem;color:var(--text-faint);max-width:760px;margin:6px auto 0;padding:0 12px}
+#panel-test .tst-res{max-width:640px;margin:26px auto 0;padding:0 14px;text-align:center}
+#panel-test .tst-big{font-size:1.6rem;color:var(--text)}
+#panel-test .tst-big b{color:var(--accent);font-weight:600}
+#panel-test .tst-sub{color:var(--text-dim);margin:8px 0}
+#panel-test .tst-note{font-size:.75rem;color:var(--text-faint);margin:4px 0 8px}
+#panel-test .tst-graph{display:flex;flex-direction:column;align-items:center;gap:6px}
+#panel-test .tst-graph svg{width:100%;max-width:560px;color:var(--text-dim)}
+#panel-test .tst-graph .lg-tick{font-size:9px;fill:currentColor;opacity:.55}
+#panel-test .tst-leg{display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:center;font-size:.75rem;color:var(--text-dim)}
+#panel-test .tst-credits{text-align:left;margin:26px 0 0;padding-top:12px;border-top:1px solid var(--border);font-size:.8rem;color:var(--text-dim)}
+#panel-test .tst-credits h4{margin:0 0 8px;font-weight:600;font-size:.8rem;color:var(--text)}
+#panel-test .tst-credits ul{margin:0;padding-left:18px}
+#panel-test .tst-credits li{margin-bottom:8px;line-height:1.45}
+#panel-test .tst-credits li span{opacity:.85}
+#panel-test .tst-credits a{color:var(--accent)}
+#panel-test .tst-foot{margin-top:12px;font-size:.72rem;color:var(--text-faint)}
+#panel-test #test-kbd-slot{margin-top:18px}
+#panel-test .mobile-notice{margin:10px 12px 0}
+@media(max-width:650px){#panel-test .tst-row{font-size:.85rem}#panel-test .test-canvas{padding:0 4px}}
