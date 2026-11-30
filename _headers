@@ -3,8 +3,11 @@
 # Firebase Auth: SDK is vendored same-origin (src/js/vendor/) so script-src
 # stays 'self'. connect-src allows the two Auth API endpoints; frame-src
 # allows the authDomain helper iframe the SDK uses for popup/redirect flows.
+# Google Analytics 4 (analytics.js): script-src allows the gtag library on
+# googletagmanager.com; connect-src and img-src allow the GA collection
+# endpoints. Inline scripts stay blocked, so the gtag bootstrap is a file.
 /*
-  Content-Security-Policy: default-src 'self'; script-src 'self' https://apis.google.com https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: https://lh3.googleusercontent.com; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; frame-src https://tankan-6e340.firebaseapp.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://apis.google.com https://static.cloudflareinsights.com https://www.googletagmanager.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: https://lh3.googleusercontent.com https://*.google-analytics.com https://*.googletagmanager.com; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com; frame-src https://tankan-6e340.firebaseapp.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=()
