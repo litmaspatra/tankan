@@ -93,12 +93,46 @@
             s = s.replace(/\u0930\u0941/g, '#');
             s = s.replace(/\u0930\u0942/g, ':');
 
-            // 5. Half consonants followed by standing stem (9 consonants that are half-form + k).
-            // Only when NOT followed by a halant: ख + ् must become the true half
-            // form below ([, not [k~), otherwise the font shows a full letter with
-            // a visible halant mark (the क ृ ष ् ण bug in कृष्णा).
-            s = s.replace(/ख(?!्)/g, '[k');
+            // 5. Half forms: a halant consonant becomes its joining half form
+            // only when another consonant follows for it to join. At a word end
+            // or before punctuation the full letter keeps a visible halant mark
+            // (महान् -> egku~, not the stemless joining form), exactly what a
+            // Remington typist keys. One pass with a single lookahead: earlier
+            // replacements must not hide the following consonant (स्वास्थ्य),
+            // and the class includes the bytes earlier steps already made from
+            // consonants (त्र =, ज्ञ K, श्र J, द्य |, द्ध ), द्व }, क्र Ø,
+            // फ्र Ý, ह्र ë, f before an i-matra cluster) plus nukta letters.
+            // क्ष is protected from the क्
+            // alternative by (?!ष): plain क्ष stays a two-byte full form ({k).
+            const HALF_FOLLOW = '[क-हf=KJ|)}\u00d8\u00dd\u00eb]|[क-ह]़';
+            const HALF_FORMS = {
+                'क्ष्': '{', 'ख्': '[', 'ण्': '.', 'ध्': '/', 'घ्': '?',
+                'थ्': 'F', 'भ्': 'H', 'श्': "'", 'ष्': '"',
+                'क्': 'D', 'ग्': 'X', 'च्': 'P', 'ज्': 'T', 'त्': 'R',
+                'न्': 'U', 'प्': 'I', 'ब्': 'C', 'म्': 'E', 'ल्': 'Y',
+                'व्': 'O', 'स्': 'L'
+            };
+            s = s.replace(new RegExp('(क्ष्|ख्|ण्|ध्|घ्|थ्|भ्|श्|ष्|क्(?!ष)|ग्|च्|ज्|त्|न्|प्|ब्|म्|ल्|व्|स्)(?=' + HALF_FOLLOW + ')', 'g'),
+                m => HALF_FORMS[m]);
+
+            // Leftover halants sit at a word end or before punctuation: keep
+            // the nine two-byte consonants in their full form with a visible
+            // halant ([k~). Plain consonants fall through to the single map
+            // below (न् -> u~).
+            s = s.replace(/क्ष्/g, '{k~');
+            s = s.replace(/ख्/g, '[k~');
+            s = s.replace(/ण्/g, '.k~');
+            s = s.replace(/ध्/g, '/k~');
+            s = s.replace(/घ्/g, '?k~');
+            s = s.replace(/थ्/g, 'Fk~');
+            s = s.replace(/भ्/g, 'Hk~');
+            s = s.replace(/श्/g, "'k~");
+            s = s.replace(/ष्/g, '"k~');
+
+            // Full forms for the nine consonants that are half-form + k when
+            // they stand alone or carry a matra (क्ष -> {k, ख -> [k, ...).
             s = s.replace(/क्ष(?!्)/g, '{k');
+            s = s.replace(/ख(?!्)/g, '[k');
             s = s.replace(/ण(?!्)/g, '.k');
             s = s.replace(/ध(?!्)/g, '/k');
             s = s.replace(/घ(?!्)/g, '?k');
@@ -106,31 +140,6 @@
             s = s.replace(/भ(?!्)/g, 'Hk');
             s = s.replace(/श(?!्)/g, "'k");
             s = s.replace(/ष(?!्)/g, '"k');
-
-            // Half forms (halant):
-            s = s.replace(/ख्/g, '[');
-            s = s.replace(/क्ष्/g, '{');
-            s = s.replace(/ण्/g, '.');
-            s = s.replace(/ध्/g, '/');
-            s = s.replace(/घ्/g, '?');
-            s = s.replace(/थ्/g, 'F');
-            s = s.replace(/भ्/g, 'H');
-            s = s.replace(/श्/g, "'");
-            s = s.replace(/ष्/g, '"');
-
-            // Other half forms (Shift keys):
-            s = s.replace(/क्/g, 'D');
-            s = s.replace(/ग्/g, 'X');
-            s = s.replace(/च्/g, 'P');
-            s = s.replace(/ज्/g, 'T');
-            s = s.replace(/त्/g, 'R');
-            s = s.replace(/न्/g, 'U');
-            s = s.replace(/प्/g, 'I');
-            s = s.replace(/ब्/g, 'C');
-            s = s.replace(/म्/g, 'E');
-            s = s.replace(/ल्/g, 'Y');
-            s = s.replace(/व्/g, 'O');
-            s = s.replace(/स्/g, 'L');
 
             // 6. Remaining single vowels & consonants (with Devanagari digits)
             const singleMap = {
