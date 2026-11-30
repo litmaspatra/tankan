@@ -65,6 +65,19 @@
         return pool.list.pop();
     }
 
+    /* A timed test gets enough text that the clock, never the text, ends it:
+       about 150 wpm of the chosen duration, from several passages joined by spaces. */
+    function timedPassage() {
+        const target = Math.round(T.mode / 60 * 150), parts = [];
+        let words = 0;
+        while (words < target) {
+            const p = nextPassage();
+            parts.push(p); words += p.t.split(/\s+/).length;
+        }
+        return { t: parts.map(x => x.t).join(' '), parts, bank: parts[0].bank };
+    }
+    const unitLen = t => isInscript() ? Array.from(t).length : conv(t).length;
+
     /* ---------- one passage as typing units ---------- */
     function makeSeg(p) {
         const ins = isInscript();
@@ -98,6 +111,10 @@
             setTimeout(() => nodes[1].classList.remove('error-flash'), 220);
         }
         const sr = $('test-sr'); if (sr && sr.dataset.t !== s.p.t) { sr.dataset.t = s.p.t; sr.textContent = s.p.t; }
+        if (s.p.parts) {
+            const cur = nodes[1], lh = parseFloat(getComputedStyle(stream).lineHeight) || 36;
+            const ln = Math.floor((cur.offsetTop - stream.offsetTop) / lh); stream.scrollTop = Math.max(0, (ln - 1) * lh + 6);
+        }
         keyHint();
     }
     function keyHint() {
@@ -124,7 +141,7 @@
     function newTest() {
         clearInterval(tick); tick = null;
         $('test-results').hidden = true; $('test-play').hidden = false;
-        const first = nextPassage();
+        const first = T.mode ? timedPassage() : nextPassage();
         run = { state: 'idle', seg: makeSeg(first), used: [], correct: 0, errors: 0, keys: 0, words: 0, keyDepress: 0, ev: [], errT: [], t0: 0, tEnd: 0, curWord: false };
         run.used.push(run.seg);
         stream.scrollTop = 0;
@@ -166,7 +183,7 @@
         if (s.pos >= s.units.length) {
             if (run.curWord) { run.words++; run.curWord = false; }
             if (!T.mode) { finish(); return; }
-            const nxt = makeSeg(nextPassage());
+            const nxt = makeSeg(T.mode ? timedPassage() : nextPassage());
             run.seg = nxt; run.used.push(nxt);
             stream.scrollTop = 0;
         }
@@ -255,7 +272,16 @@
         const acc = c + e ? c / (c + e) * 100 : 100, wpm = c / 5 / (el / 60);
         const avg = run.words ? run.keys / run.words : 0;
         const secs = T.mode ? T.mode : Math.round(el);
-        const used = run.used.filter(s => s.typed && s.p.u);
+        const used = [];
+        for (const sg of run.used) {
+            if (!sg.typed) continue;
+            if (!sg.p.parts) { if (sg.p.u) used.push({ p: sg.p }); continue; }
+            let off = 0;
+            for (const part of sg.p.parts) {
+                if (off < sg.pos && part.u && !used.some(x => x.p.u === part.u)) used.push({ p: part });
+                off += unitLen(part.t) + 1;
+            }
+        }
         let credits = '';
         if (used.length) {
             credits = '<div class="tst-credits"><h4>Passages in this test</h4><ul>' + used.map(s => {
