@@ -96,15 +96,20 @@ const splitScan = () => {
   // stay identical whether the wbr falls inside or outside the cluster.
   await page.setViewportSize({width: 1400, height: 900});
   await page.waitForTimeout(150);
+  // Sum the no-wrap .w span widths instead of measuring the laid-out line
+  // box: where the wbrs fall changes which spans pack on which line, and the
+  // widest line is a layout artifact, not shaping. The shaped total (sum of
+  // span widths) is the quantity a mid-cluster wbr would disturb.
   const shaping = await page.evaluate(() => {
     const cl = 'भाञ्जा';
     const widths = [];
     for (const u of ['क'.repeat(22) + cl + 'क'.repeat(10), 'क'.repeat(10) + cl + 'क'.repeat(22)]) {
       Tankan.currentLessonText = u + ' ' + u;
       Tankan.regenerateLesson({keepText:true});
-      const range = document.createRange();
-      range.selectNodeContents(document.getElementById('text-remaining'));
-      widths.push(range.getBoundingClientRect().width);
+      let sum = 0;
+      for (const node of document.getElementById('text-remaining').querySelectorAll('.w'))
+        sum += node.getBoundingClientRect().width;
+      widths.push(sum);
     }
     return widths;
   });
