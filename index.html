@@ -30,6 +30,7 @@
     <link rel="stylesheet" href="src/css/tankan.css?v=20261128-chip1">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+Devanagari:wght@400;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="src/css/keyboard.css?v=20261127-nobar1">
+    <link rel="stylesheet" href="src/css/test.css?v=20261130-test1">
 
 <script src="analytics.js?v=20261130-ga" defer></script>
 </head>
@@ -49,6 +50,9 @@
         <nav>
             <button class="nav-tab active" data-target="practice" title="Practice">
                 <span class="nav-label"> Practice</span>
+            </button>
+            <button class="nav-tab" data-target="test" title="Test">
+                <span class="nav-label"> Test</span>
             </button>
             <button class="nav-tab" data-target="leaderboard" title="Leaderboard">
                 <span class="nav-label"> Leaderboard</span>
@@ -487,6 +491,39 @@
         <!-- ═══════════════════════════════════════════════════════
              PANEL 4: SETTINGS & CUSTOMIZATION
              ═══════════════════════════════════════════════════════ -->
+        <section class="panel" id="panel-test">
+            <div class="tst-row" id="test-settings">
+                <span class="tst-group" id="tst-modes" role="group" aria-label="Test length">
+                    <button type="button" class="tst-opt on" data-mode="60">1 min</button><span class="tst-sep">|</span>
+                    <button type="button" class="tst-opt" data-mode="300">5 min</button><span class="tst-sep">|</span>
+                    <button type="button" class="tst-opt" data-mode="600">10 min</button><span class="tst-sep">|</span>
+                    <button type="button" class="tst-opt" data-mode="0">Full paragraph (no time limit)</button>
+                </span>
+                <span class="tst-dot">&middot;</span>
+                <span class="tst-group" id="tst-bands" role="group" aria-label="Average word length in keys">
+                    <span class="tst-lbl">avg word length</span>
+                    <button type="button" class="tst-opt" data-band="5">5</button><span class="tst-sep">|</span>
+                    <button type="button" class="tst-opt on" data-band="6">6</button><span class="tst-sep">|</span>
+                    <button type="button" class="tst-opt" data-band="7">7</button>
+                </span>
+                <span class="tst-dot" id="tst-kbdot">&middot;</span>
+                <button type="button" class="tst-opt tst-kb" id="tst-kb" aria-pressed="false">Keyboard: hidden</button>
+            </div>
+            <p class="tst-hint" id="test-band-hint"></p>
+            <span class="mobile-notice">On a phone? Feel free to look around - typing tests need a physical keyboard.</span>
+            <div id="test-play">
+                <div class="test-canvas" id="test-canvas">
+                    <p class="sr-only" id="test-sr"></p>
+                    <div class="text-stream-container" id="test-stream" aria-hidden="true"><span id="test-correct" class="text-correct"></span><span id="test-current" class="text-current"></span><span id="test-remaining" class="text-remaining"></span></div>
+                    <input id="test-input" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Type the Hindi test text here">
+                </div>
+                <div class="tst-stats" id="test-stats">00:00.0 / 0 / 100% / 0.0wpm</div>
+                <p class="tst-help" id="test-help">Start typing to begin. Timed tests continue into the next passage; Full paragraph ends at the last character. Esc starts a new test. Results are not saved.</p>
+            </div>
+            <div class="tst-res" id="test-results" hidden></div>
+            <div id="test-kbd-slot"></div>
+        </section>
+
         <section class="panel" id="panel-leaderboard">
             <div class="content-card community-card">
                 <div class="card-header"><div><h2>Community leaderboard</h2><p>Your best qualifying practice lesson of the day (India time), ranked by speed.</p></div><button class="btn-modal cancel" id="leaderboard-refresh" type="button">Refresh</button></div>
@@ -681,6 +718,8 @@
     <script src="src/js/tankan/auth.js?v=20261114a"></script>
     <script src="src/js/tankan/sync.js?v=20261127-inscript-sync1"></script>
     <script src="src/js/tankan/community.js?v=20261115f"></script>
+    <script src="data/test-passages.js?v=20261130-test1"></script>
+    <script src="src/js/tankan/test.js?v=20261130-test1"></script>
     <div id="avatar-lightbox" hidden>
         <div class="avatar-lightbox-card" role="dialog" aria-label="Enlarged profile photo">
             <img id="avatar-lightbox-img" alt="Enlarged profile photo" referrerpolicy="no-referrer">

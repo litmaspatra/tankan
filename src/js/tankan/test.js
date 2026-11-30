@@ -1,0 +1,312 @@
+'use strict';
+/* Test tab: timed (1/5/10 min) and full-paragraph typing tests.
+   Self-contained: it reads the shared engine helpers but never writes lessons,
+   progress, stats, sync or the leaderboard, and stores nothing at all. */
+(function () {
+    const $ = id => document.getElementById(id);
+    const panel = $('panel-test');
+    if (!panel) return;
+    const PASSAGES = window.TANKAN_TEST_PASSAGES || {};
+    const input = $('test-input'), stream = $('test-stream');
+    const nodes = [$('test-correct'), $('test-current'), $('test-remaining')];
+    const kbBtn = $('tst-kb'), kbDot = $('tst-kbdot'), kbSlot = $('test-kbd-slot');
+    const PUNCT = '।,.-?!';
+    const SHIFTED = /[A-Z~!@#$%^&*()_+{}|:"<>?]/;
+    const BAND_HINTS = {
+        5: 'Band 5: story prose averaging about 4.5 to 5 keys per word.',
+        6: 'Band 6: dense prose averaging 5.2 to 6 keys per word.',
+        7: 'Band 7: random longer words averaging 7 keys per word (no passages).'
+    };
+
+    const T = { mode: 60, band: 6, kb: false };      // settings live in memory only
+    let run = null;                                   // current test state
+    let pool = { key: '', list: [] };                 // shuffled passages not yet used
+    let wordBank = null;
+    let tick = null;
+    let kbHome = null;
+
+    const isInscript = () => !!(window.TankanInscript && TankanInscript.active);
+    const conv = t => unicodeToKrutiDev(t, { noAlt: true });
+    const typeable = t => !/[\u0900-\u097F]/.test(conv(t));
+    const inscriptOk = t => Array.from(t).every(c => c === ' ' || PUNCT.includes(c) || c in TankanInscript.REV);
+    const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+    const fmtTime = s => { s = Math.max(0, s); const m = Math.floor(s / 60); return String(m).padStart(2, '0') + ':' + (s - m * 60).toFixed(1).padStart(4, '0'); };
+    const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+    /* ---------- text supply ---------- */
+    function buildWordBank() {
+        if (wordBank) return wordBank;
+        const all = [...new Set([...HINDI_WORD_BANK, ...FREQUENCY_WORDS, ...OFFICIAL_WORDS])];
+        wordBank = { 6: [], 7: [], 8: [] };
+        for (const w of all) {
+            if (!isSuitableWord(w) || !typeable(w)) continue;
+            const n = conv(w).length;
+            if (wordBank[n] && (!isInscript() || inscriptOk(w))) wordBank[n].push(w);
+        }
+        return wordBank;
+    }
+    function bankPassage() {
+        const b = buildWordBank(), out = [];
+        for (let i = 0; i < 30; i++) {
+            const r = Math.random(), n = r < 0.25 ? 6 : r < 0.75 ? 7 : 8;
+            const list = b[n].length ? b[n] : b[7];
+            out.push(list[Math.floor(Math.random() * list.length)]);
+        }
+        return { t: out.join(' ') + '।', bank: true };
+    }
+    function nextPassage() {
+        if (T.band === 7) return bankPassage();
+        const key = T.band + (isInscript() ? 'i' : 'k');
+        if (pool.key !== key || !pool.list.length) {
+            let l = (PASSAGES[T.band] || []).slice();
+            l = l.filter(p => isInscript() ? inscriptOk(p.t) : typeable(p.t));
+            pool = { key, list: shuffle(l) };
+        }
+        return pool.list.pop();
+    }
+
+    /* ---------- one passage as typing units ---------- */
+    function makeSeg(p) {
+        const ins = isInscript();
+        const units = ins ? Array.from(p.t) : conv(p.t).split('');
+        const punct = ins ? new Set(PUNCT.split('')) : new Set(PUNCT.split('').map(c => conv(c)));
+        return { p, units, punct, pos: 0, miss: new Set(), typed: false };
+    }
+
+    /* ---------- rendering ---------- */
+    function render(flash) {
+        const s = run.seg, ins = isInscript();
+        if (!ins) {
+            const font = FONT_REGISTRY[displayFont] || FONT_REGISTRY.tankan;
+            stream.style.fontFamily = `'${font.family}', 'Noto Sans Devanagari', sans-serif`;
+            const text = s.units.join('');
+            window.TankanLegacyRenderer.stream(nodes, text, s.pos, displayFont, s.miss);
+            nodes[1].className = 'text-current' + (s.units[s.pos] === ' ' ? ' space-cursor' : '');
+        } else {
+            stream.style.fontFamily = "'Mangal','Noto Sans Devanagari',sans-serif";
+            const text = s.units.join('');
+            const segs = segmenter ? Array.from(segmenter.segment(text), x => x.segment) : s.units;
+            let off = 0, idx = segs.length;
+            for (let i = 0; i < segs.length; i++) { const len = Array.from(segs[i]).length; if (s.pos < off + len) { idx = i; break; } off += len; }
+            nodes[0].textContent = segs.slice(0, idx).join('');
+            nodes[1].textContent = idx < segs.length ? segs[idx] : '';
+            nodes[1].className = 'text-current' + (segs[idx] === ' ' ? ' space-cursor' : '');
+            nodes[2].textContent = segs.slice(idx + 1).join('');
+        }
+        if (flash) {
+            nodes[1].classList.remove('error-flash'); void nodes[1].offsetWidth; nodes[1].classList.add('error-flash');
+            setTimeout(() => nodes[1].classList.remove('error-flash'), 220);
+        }
+        const sr = $('test-sr'); if (sr && sr.dataset.t !== s.p.t) { sr.dataset.t = s.p.t; sr.textContent = s.p.t; }
+        keyHint();
+    }
+    function keyHint() {
+        if (!T.kb || isInscript() || !run || run.state === 'done') return;
+        const s = run.seg;
+        if (s.pos >= s.units.length) return;
+        try {
+            const hint = getKrutiKeystrokeHint(s.units[s.pos], s.pos > 0 ? s.units[s.pos - 1] : null);
+            updateKeyboardHighlights({ targetKey: hint.physicalKey, isShifted: hint.isShifted });
+            document.querySelectorAll('#keyboard-frame .unlocked,#keyboard-frame [class*="heat-"]').forEach(k => k.classList.remove('unlocked', 'heat-1', 'heat-2', 'heat-3'));
+        } catch (_) { /* hint is cosmetic */ }
+    }
+    function updateStats() {
+        if (!run) return;
+        const el = elapsed(), c = run.correct, e = run.errors;
+        const acc = c + e ? c / (c + e) * 100 : 100;
+        const wpm = el > 0 ? c / 5 / (el / 60) : 0;
+        const shown = T.mode ? Math.max(0, T.mode - el) : el;
+        $('test-stats').textContent = `${fmtTime(shown)} / ${c} / ${acc.toFixed(1)}% / ${wpm.toFixed(1)}wpm`;
+    }
+    const elapsed = () => !run || !run.t0 ? 0 : ((run.tEnd || Date.now()) - run.t0) / 1000;
+
+    /* ---------- lifecycle ---------- */
+    function newTest() {
+        clearInterval(tick); tick = null;
+        $('test-results').hidden = true; $('test-play').hidden = false;
+        const first = nextPassage();
+        run = { state: 'idle', seg: makeSeg(first), used: [], correct: 0, errors: 0, keys: 0, words: 0, keyDepress: 0, ev: [], errT: [], t0: 0, tEnd: 0, curWord: false };
+        run.used.push(run.seg);
+        stream.scrollTop = 0;
+        render(false); updateStats();
+        $('test-band-hint').textContent = BAND_HINTS[T.band];
+        input.focus({ preventScroll: true });
+    }
+    function begin() {
+        run.state = 'running'; run.t0 = Date.now();
+        tick = setInterval(() => {
+            if (T.mode && elapsed() >= T.mode) { finish(); return; }
+            updateStats();
+        }, 100);
+    }
+    function finish() {
+        if (!run || run.state === 'done') return;
+        run.tEnd = run.t0 + (T.mode ? Math.min(Date.now() - run.t0, T.mode * 1000) : Date.now() - run.t0);
+        run.state = 'done';
+        clearInterval(tick); tick = null;
+        updateStats();
+        showResults();
+    }
+
+    /* ---------- input ---------- */
+    function hit(matched, shifted, ch) {
+        const s = run.seg;
+        if (!run.t0) begin();
+        s.typed = true;
+        for (let i = 0; i < matched; i++) {
+            const u = s.units[s.pos + i];
+            run.correct++;
+            if (u === ' ') { if (run.curWord) run.words++; run.curWord = false; }
+            else if (!s.punct.has(u)) { run.keys++; run.curWord = true; if (SHIFTED.test(u) && !isInscript()) run.keyDepress++; }
+        }
+        run.keyDepress += matched + (isInscript() && shifted ? 1 : 0);
+        run.ev.push([Date.now() - run.t0, matched]);
+        s.pos += matched;
+        try { sound.click(); } catch (_) { }
+        if (s.pos >= s.units.length) {
+            if (run.curWord) { run.words++; run.curWord = false; }
+            if (!T.mode) { finish(); return; }
+            const nxt = makeSeg(nextPassage());
+            run.seg = nxt; run.used.push(nxt);
+            stream.scrollTop = 0;
+        }
+        render(false); updateStats();
+    }
+    function miss() {
+        const s = run.seg;
+        if (!run.t0) begin();
+        s.typed = true;
+        run.errors++; run.errT.push(Date.now() - run.t0);
+        s.miss.add(s.pos);
+        try { sound.error(); } catch (_) { }
+        render(true); updateStats();
+    }
+    function pressKruti(pressed) {
+        if (pressed === run.seg.units[run.seg.pos]) hit(1, false, pressed); else miss();
+    }
+    function pressInscript(code, shift) {
+        const I = TankanInscript, m = I.MAP[code];
+        if (!m) return;
+        const opts = shift && I.SHORT[code] ? [I.SHORT[code], m[1]] : [m[shift ? 1 : 0]];
+        const s = run.seg;
+        for (const o of opts) {
+            const a = Array.from(o);
+            if (s.units.slice(s.pos, s.pos + a.length).join('') === o) { hit(a.length, shift, o); return; }
+        }
+        miss();
+    }
+    input.addEventListener('keydown', e => {
+        if (e.key === 'Shift' || e.key === 'Control' || e.key === 'Alt' || e.key === 'Meta' || e.key === 'CapsLock' || e.key === 'Tab') return;
+        if (e.key === 'Escape') { e.preventDefault(); newTest(); return; }
+        if (e.ctrlKey || e.metaKey) return;
+        if (e.code && e.code.startsWith('Numpad')) { e.preventDefault(); return; }
+        if (e.key.length > 1) { if (e.key === 'Backspace' || e.key === 'Enter') e.preventDefault(); return; }
+        e.preventDefault();
+        if (!run) return;
+        if (run.state === 'done') { if (e.key === ' ') newTest(); return; }
+        if (e.getModifierState && e.getModifierState('CapsLock')) return;
+        if (isInscript()) { pressInscript(e.code, e.shiftKey); return; }
+        let pressed = e.key;
+        if (e.code === 'Space') pressed = ' ';
+        else if (e.code === 'Semicolon') pressed = (e.shiftKey || e.key === ':') ? ':' : ';';
+        else if (e.code === 'Quote') pressed = (e.shiftKey || e.key === '"') ? '"' : "'";
+        else if (e.code === 'Comma') pressed = (e.shiftKey || e.key === '<') ? '<' : ',';
+        else if (e.code === 'Period') pressed = (e.shiftKey || e.key === '>') ? '>' : '.';
+        else if (e.code === 'Slash') pressed = (e.shiftKey || e.key === '?') ? '?' : '/';
+        else if (e.code === 'BracketLeft') pressed = (e.shiftKey || e.key === '{') ? '{' : '[';
+        else if (e.code === 'BracketRight') pressed = (e.shiftKey || e.key === '}') ? '}' : ']';
+        else if (e.code === 'Backquote') pressed = (e.shiftKey || e.key === '~') ? '~' : '`';
+        else if (e.code === 'Equal') pressed = (e.shiftKey || e.key === '+') ? '+' : '=';
+        else if (e.code === 'Minus') pressed = (e.shiftKey || e.key === '_') ? '_' : '-';
+        pressKruti(pressed);
+    });
+    input.addEventListener('input', () => { input.value = ''; });
+    $('test-canvas').addEventListener('mousedown', e => { e.preventDefault(); input.focus({ preventScroll: true }); });
+    // While the Test tab is open, keep keystrokes away from the practice input.
+    document.addEventListener('keydown', e => {
+        if (!panel.classList.contains('active')) return;
+        const tag = document.activeElement ? document.activeElement.tagName.toLowerCase() : '';
+        if (tag !== 'input' && tag !== 'select' && tag !== 'textarea' && !e.ctrlKey && !e.metaKey) input.focus({ preventScroll: true });
+    }, true);
+
+    /* ---------- results ---------- */
+    function graph() {
+        const total = Math.max(1, Math.round(elapsed()));
+        const W = 540, H = 170, L = 26, R = 520, B = 148, Tp = 16;
+        const cum = [], raw = [];
+        for (let s = 1; s <= total; s++) {
+            let c = 0, w = 0;
+            for (const [t, m] of run.ev) { if (t <= s * 1000) c += m; if (t > (s - 5) * 1000 && t <= s * 1000) w += m; }
+            cum.push(c / 5 / (s / 60)); raw.push(w / 5 / (Math.min(s, 5) / 60));
+        }
+        const maxV = Math.max(10, ...raw, ...cum), top = Math.ceil(maxV / 10) * 10;
+        const X = s => total > 1 ? L + (s - 1) / (total - 1) * (R - L) : L, Y = v => B - v / top * (B - Tp);
+        const pl = a => a.map((v, i) => X(i + 1).toFixed(1) + ',' + Y(v).toFixed(1)).join(' ');
+        let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Speed over time"><line x1="${L}" x2="${R}" y1="${B}" y2="${B}" stroke="currentColor" opacity=".3"/><line x1="${L}" x2="${R}" y1="${Y(top / 2)}" y2="${Y(top / 2)}" stroke="currentColor" opacity=".15"/>`;
+        svg += `<text class="lg-tick" x="2" y="${Tp + 3}">${top}</text><text class="lg-tick" x="2" y="${Y(top / 2) + 3}">${top / 2}</text><text class="lg-tick" x="2" y="${B + 3}">0</text>`;
+        const step = Math.max(1, Math.ceil(total / 7));
+        for (let s = 1; s <= total; s += step) svg += `<text class="lg-tick" x="${X(s)}" y="${B + 14}" text-anchor="middle">${s}s</text>`;
+        if (total > 1) svg += `<polyline points="${pl(raw)}" fill="none" stroke="currentColor" opacity=".55" stroke-dasharray="3 3" stroke-width="1"/><polyline points="${pl(cum)}" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round"/>`;
+        for (const t of run.errT) { if (t > run.tEnd - run.t0) continue; const x = X(Math.max(1, Math.min(total, t / 1000))); svg += `<path d="M${x - 4} ${Tp - 6}l8 8m0-8l-8 8" stroke="var(--error)" stroke-width="2" fill="none"/>`; }
+        return svg + '</svg>';
+    }
+    function showResults() {
+        const el = Math.max(0.001, elapsed()), c = run.correct, e = run.errors;
+        const acc = c + e ? c / (c + e) * 100 : 100, wpm = c / 5 / (el / 60);
+        const avg = run.words ? run.keys / run.words : 0;
+        const secs = T.mode ? T.mode : Math.round(el);
+        const used = run.used.filter(s => s.typed && s.p.u);
+        let credits = '';
+        if (used.length) {
+            credits = '<div class="tst-credits"><h4>Passages in this test</h4><ul>' + used.map(s => {
+                const p = s.p;
+                return `<li><a href="${esc(p.u)}" target="_blank" rel="noopener">${esc(p.p)}</a>, ${esc(p.a)} (public domain) &middot; adapted<br><span>Transcription: CC BY-SA 4.0 (Hindi Wikisource)</span></li>`;
+            }).join('') + '</ul><div class="tst-foot">Passages are from public-domain works as transcribed on Hindi Wikisource, whose editor contributions are CC BY-SA 4.0. "Adapted" means brackets, invisible characters and dashes were tidied.</div></div>';
+        }
+        const r = $('test-results');
+        r.innerHTML = `<div class="tst-big"><b>${wpm.toFixed(1)}</b> wpm &middot; <b>${acc.toFixed(1)}%</b> accuracy &middot; ${secs}s</div>
+<div class="tst-sub">avg word length ${avg.toFixed(1)} keys &middot; ${run.keyDepress} key depressions</div>
+<div class="tst-note">counted in typed keys, not rendered characters: each half letter is one key, spaces excluded</div>
+<div class="tst-graph">${graph()}<div class="tst-leg"><span style="color:var(--accent)">&mdash; wpm</span><span>-- raw</span><span style="color:var(--error)">&times; errors</span><i>Space for a new test &middot; results are not saved</i></div></div>${credits}`;
+        $('test-play').hidden = true; r.hidden = false;
+        input.focus({ preventScroll: true });
+    }
+
+    /* ---------- settings ---------- */
+    function sync() {
+        panel.querySelectorAll('[data-mode]').forEach(b => b.classList.toggle('on', +b.dataset.mode === T.mode));
+        panel.querySelectorAll('[data-band]').forEach(b => b.classList.toggle('on', +b.dataset.band === T.band));
+        const ins = isInscript();
+        kbBtn.hidden = ins; kbDot.hidden = ins;
+        kbBtn.textContent = 'Keyboard: ' + (T.kb && !ins ? 'shown' : 'hidden');
+        kbBtn.setAttribute('aria-pressed', String(T.kb && !ins));
+        $('test-band-hint').textContent = BAND_HINTS[T.band];
+    }
+    function placeKeyboard() {
+        const frame = $('keyboard-frame');
+        if (!frame) return;
+        const show = T.kb && !isInscript() && panel.classList.contains('active');
+        if (show && frame.parentNode !== kbSlot) {
+            kbHome = { parent: frame.parentNode, next: frame.nextSibling };
+            kbSlot.appendChild(frame);
+        } else if (!show && kbHome && frame.parentNode === kbSlot) {
+            kbHome.parent.insertBefore(frame, kbHome.next && kbHome.next.parentNode === kbHome.parent ? kbHome.next : null);
+            kbHome = null;
+        }
+        if (show) keyHint();
+    }
+    panel.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', () => { T.mode = +b.dataset.mode; sync(); newTest(); }));
+    panel.querySelectorAll('[data-band]').forEach(b => b.addEventListener('click', () => { T.band = +b.dataset.band; pool = { key: '', list: [] }; sync(); newTest(); }));
+    kbBtn.addEventListener('click', () => { T.kb = !T.kb; sync(); placeKeyboard(); input.focus({ preventScroll: true }); });
+
+    document.querySelectorAll('.nav-tab[data-target]').forEach(tab => tab.addEventListener('click', () => {
+        if (tab.dataset.target === 'test') {
+            sync(); newTest(); placeKeyboard();
+            setTimeout(() => input.focus({ preventScroll: true }), 60);
+        } else {
+            clearInterval(tick); tick = null; run = null;
+            placeKeyboard();
+        }
+    }));
+    sync();
+})();
