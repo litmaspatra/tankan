@@ -34,3 +34,4 @@
 #panel-test .mobile-notice{margin:10px 12px 0}
 @media(max-width:650px){#panel-test .tst-row{font-size:.85rem}#panel-test .test-canvas{padding:0 4px}}
 @media(min-width:651px){#panel-test .mobile-notice{display:none}}
+#test-stream{scroll-behavior:auto}

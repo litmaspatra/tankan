@@ -65,10 +65,10 @@
         return pool.list.pop();
     }
 
-    /* A timed test gets enough text that the clock, never the text, ends it:
-       about 150 wpm of the chosen duration, from several passages joined by spaces. */
+    /* A timed test gets one long text (about 3000 words, far more than anyone types
+       in 10 minutes) so only the clock ends it, whatever the duration. */
     function timedPassage() {
-        const target = Math.round(T.mode / 60 * 150), parts = [];
+        const target = 3000, parts = [];
         let words = 0;
         while (words < target) {
             const p = nextPassage();
@@ -89,18 +89,29 @@
     /* ---------- rendering ---------- */
     function render(flash) {
         const s = run.seg, ins = isInscript();
+        /* Long timed texts: draw only a window around the cursor so each key stays cheap. */
+        let vUnits = s.units, vPos = s.pos, vMiss = s.miss;
+        if (s.p.parts) {
+            if (s.win === undefined || s.pos < s.win || s.pos - s.win > 500) {
+                let a = Math.max(0, s.pos - 120);
+                while (a > 0 && s.units[a] !== ' ') a--;
+                s.win = a;
+            }
+            vUnits = s.units.slice(s.win, s.win + 1400); vPos = s.pos - s.win;
+            vMiss = new Set(); s.miss.forEach(m => { if (m >= s.win) vMiss.add(m - s.win); });
+        }
         if (!ins) {
             const font = FONT_REGISTRY[displayFont] || FONT_REGISTRY.tankan;
             stream.style.fontFamily = `'${font.family}', 'Noto Sans Devanagari', sans-serif`;
-            const text = s.units.join('');
-            window.TankanLegacyRenderer.stream(nodes, text, s.pos, displayFont, s.miss);
-            nodes[1].className = 'text-current' + (s.units[s.pos] === ' ' ? ' space-cursor' : '');
+            const text = vUnits.join('');
+            window.TankanLegacyRenderer.stream(nodes, text, vPos, displayFont, vMiss);
+            nodes[1].className = 'text-current' + (vUnits[vPos] === ' ' ? ' space-cursor' : '');
         } else {
             stream.style.fontFamily = "'Mangal','Noto Sans Devanagari',sans-serif";
-            const text = s.units.join('');
-            const segs = segmenter ? Array.from(segmenter.segment(text), x => x.segment) : s.units;
+            const text = vUnits.join('');
+            const segs = segmenter ? Array.from(segmenter.segment(text), x => x.segment) : vUnits;
             let off = 0, idx = segs.length;
-            for (let i = 0; i < segs.length; i++) { const len = Array.from(segs[i]).length; if (s.pos < off + len) { idx = i; break; } off += len; }
+            for (let i = 0; i < segs.length; i++) { const len = Array.from(segs[i]).length; if (vPos < off + len) { idx = i; break; } off += len; }
             nodes[0].textContent = segs.slice(0, idx).join('');
             nodes[1].textContent = idx < segs.length ? segs[idx] : '';
             nodes[1].className = 'text-current' + (segs[idx] === ' ' ? ' space-cursor' : '');
@@ -113,7 +124,7 @@
         const sr = $('test-sr'); if (sr && sr.dataset.t !== s.p.t) { sr.dataset.t = s.p.t; sr.textContent = s.p.t; }
         if (s.p.parts) {
             const cur = nodes[1], lh = parseFloat(getComputedStyle(stream).lineHeight) || 36;
-            const ln = Math.floor((cur.offsetTop - stream.offsetTop) / lh); stream.scrollTop = Math.max(0, (ln - 1) * lh + 6);
+            const ln = Math.round((cur.offsetTop - stream.offsetTop - 6) / lh); stream.scrollTop = Math.max(0, (ln - 1) * lh);
         }
         keyHint();
     }
