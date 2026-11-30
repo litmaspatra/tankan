@@ -5,13 +5,13 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Privacy - टंकण</title>
-<meta name="description" content="Privacy policy for टंकण, the free Hindi typing tutor: what is stored on your device, what Google sign-in shares, what public leaderboard profiles show, and how to ask questions.">
+<meta name="description" content="Privacy policy for टंकण, the free Hindi typing tutor: what is stored on your device, what Google sign-in shares, the page-visit statistics the site measures with Google Analytics, what public leaderboard profiles show, and how to ask questions.">
 <link rel="canonical" href="https://tankan.in/privacy">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="टंकण">
 <meta property="og:url" content="https://tankan.in/privacy">
 <meta property="og:title" content="Privacy - टंकण">
-<meta property="og:description" content="Privacy policy for टंकण, the free Hindi typing tutor: what is stored on your device, what Google sign-in shares, what public leaderboard profiles show, and how to ask questions.">
+<meta property="og:description" content="Privacy policy for टंकण, the free Hindi typing tutor: what is stored on your device, what Google sign-in shares, the page-visit statistics the site measures with Google Analytics, what public leaderboard profiles show, and how to ask questions.">
 <meta property="og:image" content="https://tankan.in/og-image.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/favicon.ico" sizes="any">
@@ -22,6 +22,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="src/css/theme.css?v=20261115d">
 <link rel="stylesheet" href="src/css/guide.css?v=20261126-guides">
+<script src="analytics.js?v=20261130-ga" defer></script>
 </head>
 <body>
 <header>
@@ -77,13 +78,18 @@
         </button>
     </div>
 </header>
-
 <div class="page">
 <div class="guide-top">
-<a class="btn-box back-btn" href="index.html">&larr; Back to Tankan</a>
+<a class="btn-box back-btn" href="index.html" data-lang="en">&larr; Back to Tankan</a>
+<a class="btn-box back-btn" href="index.html" data-lang="hi" hidden>&larr; टंकण पर वापस</a>
+<button id="lang-toggle" class="btn-box" type="button" aria-label="हिंदी में पढ़ें"
+  data-title-en="Privacy - टंकण" data-title-hi="गोपनीयता - टंकण"
+  data-desc-en="Privacy policy for टंकण, the free Hindi typing tutor: what is stored on your device, what Google sign-in shares, the page-visit statistics the site measures with Google Analytics, what public leaderboard profiles show, and how to ask questions." data-desc-hi="निःशुल्क हिंदी टाइपिंग ट्यूटर टंकण की गोपनीयता नीति: आपके उपकरण पर क्या सहेजा जाता है, Google साइन-इन क्या साझा करता है, साइट Google Analytics से कौन से पेज-विज़िट आँकड़े नापती है, सार्वजनिक लीडरबोर्ड प्रोफ़ाइल क्या दिखाती है, और सवाल कहाँ पूछें।">हिंदी</button>
 </div>
+
+<div id="content-en" lang="en">
 <h1>Privacy - टंकण</h1>
-<p class="muted">Last updated: 16 November 2026</p>
+<p class="muted">Last updated: 30 November 2026</p>
 
 <h2>Your practice progress stays on your device</h2>
 <p>Your lessons, speeds, accuracy, unlocked keys, settings and book positions are saved in your browser on your device. They stay there unless you choose account saving or public leaderboard participation as described below. Signing in or out never deletes your local progress. Clearing browser data erases the local copy; use Settings &rarr; Export progress to make a backup.</p>
@@ -93,7 +99,10 @@
 <p>While you are signed in, Firebase stores your sign-in session in this browser's storage (IndexedDB/localStorage, under Firebase's own entries) so you stay signed in between visits. Signing out clears that session from this browser.</p>
 <p>If you choose to save your progress to your account (the site asks first), a copy of your practice progress - lessons, speeds, unlocked keys and settings - is stored in the site's Firebase project under your account, so it survives a lost or changed device and can be restored when you sign in elsewhere. It updates as you practice, it is readable only by your signed-in account, and it is never public. Signing out stops further saving; the account copy remains until you ask for it to be deleted (below). Progress on a device where you never sign in still stays only in that browser, as described above.</p>
 <p>The site does not request your location or contacts. Nothing is sold to anyone. In addition to optional Google sign-in, account saving and leaderboard sharing, your browser requests the site's typefaces from Google Fonts (fonts.googleapis.com and fonts.gstatic.com). Google sees your IP address and browser details for those requests; the site does not send it your private practice history.</p>
-<p>The site is hosted by Cloudflare: its servers deliver the pages to your browser, which means your browser connects to Cloudflare to load the site. Cloudflare also loads its own Web Analytics beacon (a script from static.cloudflareinsights.com) into the pages it serves; Cloudflare describes this beacon as cookieless page-visit counting. That measurement is Cloudflare's, under Cloudflare's own terms - the site itself runs no analytics or tracking scripts of its own.</p>
+<p>The site is hosted by Cloudflare: its servers deliver the pages to your browser, which means your browser connects to Cloudflare to load the site. Cloudflare also loads its own Web Analytics beacon (a script from static.cloudflareinsights.com) into the pages it serves; Cloudflare describes this beacon as cookieless page-visit counting. That measurement is Cloudflare's, under Cloudflare's own terms.</p>
+
+<h2>Visit statistics (Google Analytics)</h2>
+<p>The site measures page visits with Google Analytics 4, linked to the same Firebase project (measurement ID G-Q77V1M3M93). It records which pages are opened and when, the browser and device type, and the approximate area (country or city) a visit comes from. Advertising personalisation and Google signals are switched off, so this data is not used to build advertising profiles. The measurement does not collect your name, email address, phone number, or anything you type while practicing. Google processes this data on the site's behalf under the Google Analytics terms; it is never sold.</p>
 
 <h2>Advertising (Google AdSense)</h2>
 <p>No advertising is shown today. The site is preparing an application to Google AdSense. If ads are switched on later, the plan is to request non-personalized ads where Google offers them, kept away from the typing area so they never get in the way of a lesson.</p>
@@ -112,6 +121,43 @@
 <p>Questions: <a href="mailto:tankanapp@gmail.com">tankanapp@gmail.com</a></p>
 <p><a href="index.html">&larr; Back to टंकण</a></p>
 </div>
+
+<div id="content-hi" lang="hi" hidden>
+<h1>गोपनीयता - टंकण</h1>
+<p class="muted">अंतिम अपडेट: 30 नवंबर 2026</p>
+
+<h2>आपकी अभ्यास-प्रगति आपके उपकरण पर रहती है</h2>
+<p>आपके पाठ, रफ़्तार, शुद्धता, खुली कुंजियाँ, सेटिंग्स और किताब की स्थिति आपके ब्राउज़र में, आपके उपकरण पर सहेजी जाती है। वे वहीं रहती हैं, जब तक आप नीचे बताए अनुसार खाते में सहेजने या सार्वजनिक लीडरबोर्ड में भाग लेने का चुनाव न करें। साइन इन या साइन आउट करने से आपकी स्थानीय प्रगति कभी नहीं मिटती। ब्राउज़र डेटा साफ़ करने से स्थानीय प्रतिलिपि मिट जाती है; बैकअप के लिए Settings &rarr; Export progress का उपयोग करें।</p>
+
+<h2>अगर आप Google से साइन इन करते हैं</h2>
+<p>साइन इन वैकल्पिक है और Firebase Authentication (एक Google सेवा) से चलता है। साइन इन करने पर Google आपकी बुनियादी Google प्रोफ़ाइल - नाम, ईमेल पता और प्रोफ़ाइल फ़ोटो - इस साइट से साझा करता है, ताकि यह दिखा सके कि कौन साइन इन है। यह साइन-इन रिकॉर्ड Google द्वारा साइट के Firebase प्रोजेक्ट में रखा जाता है और साइन आउट के बाद भी वहीं रहता है, जब तक उसे मिटाया न जाए (नीचे देखें)।</p>
+<p>साइन इन रहते हुए, Firebase आपके साइन-इन सत्र को इस ब्राउज़र के स्टोरेज (IndexedDB/localStorage, Firebase की अपनी एंट्रियों में) में रखता है, ताकि आप विज़िट के बीच साइन इन बने रहें। साइन आउट करने पर वह सत्र इस ब्राउज़र से साफ़ हो जाता है।</p>
+<p>अगर आप अपनी प्रगति खाते में सहेजना चुनते हैं (साइट पहले पूछती है), तो आपकी अभ्यास-प्रगति की एक प्रतिलिपि - पाठ, रफ़्तार, खुली कुंजियाँ और सेटिंग्स - आपके खाते के तहत साइट के Firebase प्रोजेक्ट में रखी जाती है, ताकि उपकरण खोने या बदलने पर भी वह बनी रहे और कहीं और साइन इन करने पर वापस मिल जाए। अभ्यास के साथ यह अपडेट होती रहती है, केवल आपका साइन-इन खाता ही इसे पढ़ सकता है, और यह कभी सार्वजनिक नहीं होती। साइन आउट करने पर आगे सहेजना बंद हो जाता है; खाते की प्रतिलिपि तब तक रहती है, जब तक आप मिटाने को न कहें (नीचे)। जिस उपकरण पर आप कभी साइन इन नहीं करते, वहाँ प्रगति ऊपर बताए अनुसार सिर्फ़ उसी ब्राउज़र में रहती है।</p>
+<p>साइट आपकी लोकेशन या संपर्क नहीं माँगती। कुछ भी किसी को नहीं बेचा जाता। वैकल्पिक Google साइन-इन, खाते में सहेजना और लीडरबोर्ड साझाकरण के अलावा, आपका ब्राउज़र साइट की टाइपफ़ेस Google Fonts (fonts.googleapis.com और fonts.gstatic.com) से माँगता है। उन अनुरोधों में Google आपका IP पता और ब्राउज़र विवरण देखता है; साइट उसे आपका निजी अभ्यास-इतिहास नहीं भेजती।</p>
+<p>साइट Cloudflare पर होस्ट है: इसके सर्वर पन्ने आपके ब्राउज़र तक पहुँचाते हैं, यानी साइट लोड करने के लिए आपका ब्राउज़र Cloudflare से जुड़ता है। Cloudflare अपना Web Analytics बीकन (static.cloudflareinsights.com से एक स्क्रिप्ट) भी साइट के पन्नों में जोड़ता है; Cloudflare इसे कुकी-रहित पेज-विज़िट गिनती बताता है। वह माप Cloudflare का है, Cloudflare की अपनी शर्तों के तहत।</p>
+
+<h2>विज़िट के आँकड़े (Google Analytics)</h2>
+<p>साइट पेज-विज़िट नापने के लिए Google Analytics 4 का उपयोग करती है, जो उसी Firebase प्रोजेक्ट से जुड़ा है (मापन ID G-Q77V1M3M93)। इसमें दर्ज होता है कि कौन से पन्ने कब खुले, ब्राउज़र और उपकरण का प्रकार, और विज़िट किस अनुमानित क्षेत्र (देश या शहर) से आई। विज्ञापन-निजीकरण और Google signals बंद रखे गए हैं, इसलिए यह डेटा विज्ञापन-प्रोफ़ाइल बनाने के लिए इस्तेमाल नहीं होता। इस मापन में आपका नाम, ईमेल पता, फ़ोन नंबर, या अभ्यास के दौरान आप जो टाइप करते हैं, कुछ भी नहीं जुटाया जाता। Google साइट की ओर से यह डेटा Google Analytics की शर्तों के तहत संसाधित करता है; यह कभी बेचा नहीं जाता।</p>
+
+<h2>विज्ञापन (Google AdSense)</h2>
+<p>आज कोई विज्ञापन नहीं दिखाया जाता। साइट Google AdSense के लिए आवेदन की तैयारी कर रही है। अगर बाद में विज्ञापन चालू होते हैं, तो योजना है कि Google जहाँ विकल्प दे, गैर-निजीकृत विज्ञापन माँगे जाएँ, और उन्हें टाइपिंग क्षेत्र से दूर रखा जाए, ताकि पाठ में कभी बाधा न आएँ।</p>
+<p>अगर विज्ञापन चालू होते हैं, तो तीसरे पक्ष के विक्रेता, जिनमें Google शामिल है, विज्ञापन दिखाने के लिए कुकीज़ का उपयोग करेंगे, और विज्ञापन-कुकीज़ के Google के उपयोग से वह और उसके साझेदार इस साइट और इंटरनेट की अन्य साइटों पर आपकी विज़िट के आधार पर विज्ञापन दिखा पाएँगे। आप <a href="https://adssettings.google.com/">Google Ads Settings</a> और <a href="https://www.aboutads.info/choices/">aboutads.info/choices</a> पर निजीकृत विज्ञापन से ऑप्ट आउट कर सकते हैं। विज्ञापन से, साइट आपके अभ्यास के बारे में जो सहेजती है, उसमें कोई बदलाव नहीं होता; वह ऊपर बताया गया है।</p>
+
+<h2>साइन आउट और साइन-इन रिकॉर्ड हटाना</h2>
+<p>आप कभी भी Profile &rarr; Account से साइन आउट कर सकते हैं; इससे आपके ब्राउज़र का सत्र समाप्त हो जाता है। आपका साइन-इन रिकॉर्ड (नाम, ईमेल, प्रोफ़ाइल फ़ोटो) साइट के Firebase प्रोजेक्ट से पूरी तरह हटवाने के लिए <a href="mailto:tankanapp@gmail.com">tankanapp@gmail.com</a> पर ईमेल करें; उसे मिटा दिया जाएगा।</p>
+
+<h2>वैकल्पिक सामुदायिक लीडरबोर्ड</h2>
+<p>साइन इन करने से आपकी Google पहचान, प्रगति या परिणाम प्रकाशित नहीं होते। भाग लेने के लिए एक सार्वजनिक प्रदर्शन-नाम डालकर सहेजें, फिर अलग से सार्वजनिक-प्रोफ़ाइल चेकबॉक्स की पुष्टि करें और Profile में Join leaderboard चुनें। प्रदर्शन-नाम Google से अपने आप कॉपी नहीं होता। एक जैसे नामों की अनुमति है। नामों में ईमेल पते, फ़ोन नंबर, लिंक या संपर्क-हैंडल नहीं हो सकते।</p>
+<p>सार्वजनिक लीडरबोर्ड चुना हुआ प्रदर्शन-नाम और प्रति व्यक्ति एक सर्वश्रेष्ठ योग्य पाठ दिखाता है - उसकी रफ़्तार (WPM), शुद्धता और कुंजी-विविधता संख्या - अधिकतम 20 एंट्रियाँ। किसी पाठ के लिए कम से कम 95% शुद्धता, 50 सही Remington इनपुट इकाइयाँ और 10 अलग इनपुट कुंजियाँ चाहिए। परिणाम 14 दिनों के बाद सार्वजनिक रैंकिंग से हट जाते हैं। किसी नाम पर क्लिक करने से केवल उस प्रतिभागी का सर्वश्रेष्ठ योग्य पाठ - रफ़्तार, शुद्धता, कुंजी-विविधता संख्या और पिछले 14 दिनों के योग्य साझा पाठों की संख्या - दिखता है। कोई संदेश या संपर्क सुविधा नहीं है। Google नाम, ईमेल पते, फ़ोटो, निजी सीखने का इतिहास और Google खाता पहचानकर्ता सार्वजनिक उत्तरों में कभी शामिल नहीं होते।</p>
+<p>भाग लेने के बाद, नए पूर्ण पाठ-सार एक अलग Cloudflare D1 डेटाबेस में भेजे जा सकते हैं। सार में एक निजी खाता पहचानकर्ता, एक यादृच्छिक पाठ पहचानकर्ता, पूर्णता-समय, स्कोर, रफ़्तार, शुद्धता, सही-इनपुट संख्या और कुंजी-विविधता संख्या होती है। एक यादृच्छिक सार्वजनिक प्रोफ़ाइल पहचानकर्ता आपके Google खाता पहचानकर्ता से अलग होता है। सार-डेटा रैंकिंग और असामान्य परिणामों की संभावित समीक्षा के लिए होता है। परिणाम ब्राउज़र रिपोर्ट करते हैं; किसी सूत्र की जाँच से यह साबित नहीं होता कि पाठ किसी इंसान ने टाइप किया। रफ़्तार पर आधारित कोई स्वचालित प्रतिबंध नहीं लगाया जाता।</p>
+<p>Share saved results from this device से आप पिछले 14 दिनों के योग्य सहेजे सार स्पष्ट रूप से जमा कर सकते हैं। कुंजी-विविधता मेटाडेटा के बिना पुराने परिणाम आपके निजी इतिहास में रहते हैं और बाद में योग्य नहीं बनाए जा सकते। लीडरबोर्ड छोड़ने पर आपकी प्रोफ़ाइल और स्कोर सार्वजनिक दृश्य से छिप जाते हैं और आगे की साझाकरण बंद हो जाती है। इससे आपकी निजी सहेजी प्रगति नहीं मिटती और न आप साइन आउट होते हैं। सफ़ाई तक निजी सार बने रह सकते हैं; अपना सामुदायिक रिकॉर्ड हटवाने के लिए नीचे दिए पते पर ईमेल करें।</p>
+
+<h2>संपर्क</h2>
+<p>सवाल: <a href="mailto:tankanapp@gmail.com">tankanapp@gmail.com</a></p>
+<p><a href="index.html">&larr; टंकण पर वापस</a></p>
+</div>
+</div>
 <script src="guide-header.js?v=20261118-ink-default" defer></script>
+<script src="guide-lang.js" defer></script>
 </body>
 </html>
