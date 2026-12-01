@@ -13,8 +13,8 @@
     const PUNCT = '।,.-?!';
     const SHIFTED = /[A-Z~!@#$%^&*()_+{}|:"<>?]/;
     const BAND_HINTS = {
-        5: 'Band 5: story prose averaging about 4.5 to 5 keys per word.',
-        6: 'Band 6: dense prose averaging 5.2 to 6 keys per word.',
+        5: 'Band 5: story prose averaging about 4.5 keys per word.',
+        6: 'Band 6: denser prose averaging about 5 keys per word.',
         7: 'Band 7: random longer words averaging 7 keys per word (no passages).'
     };
 
