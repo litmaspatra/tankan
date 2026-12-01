@@ -199,8 +199,8 @@ function unlockState(){
     var z=S.ks[x.cp];return z&&(z.modelSamples||0)>=10&&(z.lastAccuracy||0)>=95&&z.accurateBest>0&&z.accurateBest<=tm;
   });
   var ready=bank>=1&&samples>=10&&recentAcc&&starterReady;
-  var pct=ready?100:Math.min(99,Math.round(Math.min(samples/10,isFinite(measuredBest)?tm/measuredBest:0)*100));
-  return {samples:samples,bank:bank,measuredBest:measuredBest,recentAccuracy:recentAcc,starterReady:starterReady,ready:ready,pct:pct};
+  var pct=ready?100:Math.min(99,Math.round(Math.min(samples/10,bank)*100));
+  return {bankedWpm:st.accurateBest>0?12000/st.accurateBest:0,samples:samples,bank:bank,measuredBest:measuredBest,recentAccuracy:recentAcc,starterReady:starterReady,ready:ready,pct:pct};
 }
 /* walk past consecutive already-qualified keys: an order migration can leave
    the target below keys the user has already mastered; each one still has to
@@ -621,19 +621,8 @@ function start(){
     var st=unlockState(),pv=livePreview(st);
     el.progressFill.style.width=pv.pct+'%';
     el.progressPct.textContent='Key readiness'+(pv.live?' (live)':'')+': '+pv.pct+'%';
-    el.leadSamplesStatus.textContent=pv.live
-      ?'Clean timings: '+(st.samples+pv.live)+' / 10 ('+pv.live+' this lesson, not banked) - qualification checked at lesson end'
-      :'Clean timings: '+st.samples+' / 10 - qualification checked at lesson end';
-    if(st.ready&&!review&&S.u<LAST)el.leadSamplesStatus.textContent+=' - goal reached; finish the lesson';
+    el.leadSamplesStatus.textContent='Timings '+(st.samples+pv.live)+'/10'+(st.samples+pv.live>=10?' \u2713':'')+' \u00b7 Key speed '+(st.bankedWpm?st.bankedWpm.toFixed(1):'-')+'/'+S.goal+' WPM'+(st.bank>=1?' \u2713':'');
     if(lastFocus&&!done)el.leadSamplesStatus.textContent+=' - practice focus: '+disp(lastFocus);
-    if(!st.ready){
-      var cur=ks(it.cp),unmet=[];
-      var lastAcc=(cur.recentLessonAccuracy||cur.lastAccuracy||0);
-      if(lastAcc<95)unmet.push('need 95% lesson accuracy');
-      if((cur.accurateBest||Infinity)>targetMs())unmet.push(disp(it.cp)+' banked best '+(cur.accurateBest>0?(12000/cur.accurateBest).toFixed(1):'none yet')+' / '+S.goal+' WPM');
-      if(!st.starterReady)unmet.push('calibrating starter keys');
-      if(unmet.length)el.leadSamplesStatus.textContent+=' · '+unmet.join(' · ');
-    }
     if(el.reviewBanner){
       el.reviewBanner.hidden=!review;
       if(review)el.reviewBannerText.textContent='Reviewing '+disp(it.cp)+' (key '+(reviewIdx+1)+') - key unlocking is paused.';

@@ -66,8 +66,8 @@
             });
             const strictOk=!opts.strict||previousKeysAboveTarget();
             const ready=bank>=1&&samples>=10&&recentAccuracy&&starterReady&&strictOk;
-            const pct=ready?100:Math.min(99,Math.round(Math.min(samples/10,displayBank)*100));
-            return {pct,ready,samples,minimum:10,starterReady,bank,recentAccuracy,strictOk,measuredBest:isFinite(measuredBest)?measuredBest:null};
+            const pct=ready?100:Math.min(99,Math.round(Math.min(samples/10,bank)*100));
+            return {pct,ready,samples,minimum:10,starterReady,bank,recentAccuracy,strictOk,measuredBest:isFinite(measuredBest)?measuredBest:null,bankedWpm:ks.accurateBest?12000/ks.accurateBest:0};
         }
 
         // Pure measurement reader shared by live feedback and final banking.
@@ -124,9 +124,7 @@
             const preview=liveReadinessPreview(currentItem,unlockState);
             el.progressFill.style.width = `${preview.pct}%`;
             el.progressPct.textContent = `Key readiness${preview.liveSamples?' (live)':''}: ${preview.pct}%`;
-            el.leadSamplesStatus.textContent = preview.liveSamples
-                ? `Clean timings: ${preview.samples} / 10 (${preview.liveSamples} this lesson, not banked) - qualification checked at lesson end`
-                : `Clean timings: ${unlockState.samples} / 10 - live feedback; qualification checked at lesson end`;
+            el.leadSamplesStatus.textContent = `Timings ${preview.samples}/10${preview.samples>=10?' ✓':''} · Key speed ${unlockState.bankedWpm?unlockState.bankedWpm.toFixed(1):'-'}/${targetSpeedGoal} WPM${unlockState.bank>=1?' ✓':''}`;
 
             // Queue only. Never replace the lesson while it is being typed.
             if (!reviewMode && textSource==='words' && unlockState.ready && unlockedIndex < KEY_PROGRESSION.length - 1) {
@@ -151,19 +149,6 @@
             // labelling it "practice focus" while every word targets the
             // current key reads like a stuck unlock (Kartik 2026-11-11).
             if (lastPracticeFocus && !lessonCompleted) el.leadSamplesStatus.textContent += ` - practice focus: ${lastPracticeFocus}`;
-            if(!unlockState.ready){
-                const current=keyStats[currentItem.k],unmet=[];
-                const lastAcc=(current.recentLessonAccuracy||current.lastAccuracy||0);
-                if(lastAcc<95)unmet.push('need 95% lesson accuracy');
-                // The gate checks the BANKED accurateBest (95%+ lessons), which
-                // can differ from the readiness bar's measuredBest (any lesson).
-                // Quote the banked figure here or the line contradicts itself
-                // after a fast-but-sloppy lesson.
-                if((current.accurateBest||Infinity)>12000/targetSpeedGoal)unmet.push(currentItem.h+" banked best "+(current.accurateBest?(12000/current.accurateBest).toFixed(1):'none yet')+' / '+targetSpeedGoal+" WPM");
-                if(!unlockState.starterReady)unmet.push('calibrating starter keys');
-                if(!unlockState.strictOk)unmet.push('earlier keys must also reach the target speed');
-                if(unmet.length)el.leadSamplesStatus.textContent+=' · '+unmet.join(' · ');
-            }
 
             // Keep the per-key confidence heat map live as stats change
             updateAlphabetStrip();

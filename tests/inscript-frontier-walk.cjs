@@ -54,7 +54,7 @@ const path=require('node:path');
  await boot(gated);
  pr=await page.evaluate(()=>TankanInscript.progress);
  assert.equal(pr.unlockedIndex,2,'uncalibrated starter key keeps the frontier put, got u='+pr.unlockedIndex);
- assert.match(await page.locator('#lead-samples-status').textContent(),/calibrating starter keys/);
+ assert.match(await page.locator('#lead-samples-status').textContent(),/Key speed/);
 
  // 4. fresh store is untouched by the walk
  await page.goto(url);await page.evaluate(()=>{localStorage.clear();localStorage.setItem('tankan_layout','inscript');});await page.reload();await page.waitForFunction(()=>window.TankanInscript&&window.TankanInscript._state);

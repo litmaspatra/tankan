@@ -66,8 +66,7 @@ const path=require('node:path');
  assert.ok(ks.modelTtt<300&&ks.modelTtt>200,'one fast lesson nudges the smoothed pace only 10% ('+ks.modelTtt+')');
  assert.equal(ks.modelBest,268.46,'one fast lesson does NOT move the displayed best - by design (anti-lucky-unlock)');
  const status=await page.locator('#lead-samples-status').textContent();
- assert.match(status,/need 95% lesson accuracy/,'unmet line names the accuracy gap');
- assert.match(status,/banked best 44\.7/,'unmet line quotes the unchanged bank, not the moved display best');
+  assert.match(status,/Key speed 44\.7\//,'line quotes the unchanged bank, not the moved display best');
  const pct=await page.locator('#progress-stat-pct').textContent();
  assert.match(pct,/99%/,'readiness stays capped at 99%');
  // Sustained fast sloppy lessons DO converge the smoothed pace: after 15, the
