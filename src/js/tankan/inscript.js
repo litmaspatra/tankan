@@ -198,9 +198,11 @@ function unlockState(){
   var starterReady=S.u>=INITIAL||PROGRESSION.slice(0,INITIAL).every(function(x){
     var z=S.ks[x.cp];return z&&(z.modelSamples||0)>=10&&(z.lastAccuracy||0)>=95&&z.accurateBest>0&&z.accurateBest<=tm;
   });
-  var ready=bank>=1&&samples>=10&&recentAcc&&starterReady;
+  /* strict mode: every earlier key must also have a recent measured speed at goal */
+  var strictOk=!opts.strict||PROGRESSION.slice(0,S.u).every(function(x){var z=S.ks[x.cp];return z&&(z.modelSamples||0)>=6&&z.modelTtt&&z.modelTtt<=tm;});
+  var ready=bank>=1&&samples>=10&&recentAcc&&starterReady&&strictOk;
   var pct=ready?100:Math.min(99,Math.round(Math.min(samples/10,bank)*100));
-  return {bankedWpm:st.accurateBest>0?12000/st.accurateBest:0,samples:samples,bank:bank,measuredBest:measuredBest,recentAccuracy:recentAcc,starterReady:starterReady,ready:ready,pct:pct};
+  return {strictOk:strictOk,bankedWpm:st.accurateBest>0?12000/st.accurateBest:0,samples:samples,bank:bank,measuredBest:measuredBest,recentAccuracy:recentAcc,starterReady:starterReady,ready:ready,pct:pct};
 }
 /* walk past consecutive already-qualified keys: an order migration can leave
    the target below keys the user has already mastered; each one still has to
@@ -240,7 +242,7 @@ function weakKey(){
     if(it.cp===cur)return;
     var st=S.ks[it.cp];
     if(!st||!st.modelTtt||(st.modelSamples||0)<6)return;
-    if(st.modelTtt<=tm/0.8)return;
+    if(st.modelTtt<=(opts.strict?tm:tm/0.8))return;
     if(!best||st.modelTtt>S.ks[best.cp].modelTtt)best=it;
   });
   return best;
@@ -572,10 +574,62 @@ function start(){
     n.textContent='Formal words from government and office writing, filtered to the keys you have unlocked. '+(c>=8?c+' words fit your keys now.':'Needs at least 8 words that fit your unlocked keys; '+c+' fit so far. Unlock more keys to use this tab.');
   }
   window.__insOfficialInfo=officialInfo;
+  /* repeat each word (shuffled cycles, never the same word twice in a row) and sprinkle the danda */
+  function decorate(text){
+    var words=text.split(' ').filter(Boolean),rp=Math.max(1,opts.repeat||1);
+    if(rp>1){
+      var base=words.slice(),out=[];
+      for(var c=0;c<rp;c++){
+        var cyc=base.slice();
+        for(var i=cyc.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=cyc[i];cyc[i]=cyc[j];cyc[j]=t;}
+        if(out.length&&cyc.length>1&&cyc[0]===out[out.length-1]){var t2=cyc[0];cyc[0]=cyc[1];cyc[1]=t2;}
+        out=out.concat(cyc);
+      }
+      words=out;
+    }
+    if((opts.punct||0)>0&&unlockedSet()['।']){
+      words=words.map(function(w){return (Math.random()*100<opts.punct&&w.indexOf('।')<0)?w+'।':w;});
+    }
+    return words.join(' ');
+  }
+  /* Lesson preview (settings panel): keys in play, current key, first words */
+  function preview(){
+    var keys=document.getElementById('lp-keys');if(!keys)return;
+    keys.replaceChildren();
+    var free=typeof textSource!=='undefined'&&textSource!=='words'&&textSource!=='official';
+    var curIdx=review?reviewIdx:S.u;
+    PROGRESSION.forEach(function(it,idx){
+      var c=document.createElement('span');
+      c.className='lp-key'+((free||idx<=S.h)?' on':'')+(!free&&idx===curIdx?' cur':'');
+      c.textContent=disp(it.cp);keys.appendChild(c);
+    });
+    var cur=document.getElementById('lp-current');
+    if(cur){
+      var it0=PROGRESSION[curIdx];
+      if(free)cur.textContent='All keys are unlocked (practice text, no unlocking).';
+      else if(typeof textSource!=='undefined'&&textSource==='official')cur.textContent='Key unlocking is paused while practising official words.';
+      else cur.textContent='Current key: '+disp(it0.cp)+' ('+(it0.shift?'Shift + ':'')+QLBL(it0.code).toUpperCase()+')';
+    }
+    var smp=document.getElementById('lp-sample');
+    if(smp)smp.textContent=cps.join('').split(' ').slice(0,8).join(' ')+' …';
+  }
+  /* Learning mode select: Auto, or review any unlocked key */
+  function fillJump(){
+    var sel=document.getElementById('jump-select');if(!sel)return;
+    sel.textContent='';
+    sel.appendChild(new Option('Auto: learn '+disp(PROGRESSION[S.u].cp)+' (next key unlocks at goal)','auto'));
+    PROGRESSION.forEach(function(it,idx){
+      if(idx>S.h)return;
+      sel.appendChild(new Option('Review L'+(idx+1)+': '+disp(it.cp)+' ('+(it.shift?'Shift + ':'')+QLBL(it.code).toUpperCase()+')',String(idx)));
+    });
+    sel.value=review?String(reviewIdx):'auto';
+  }
   function newLesson(){
     officialInfo();
-    setTextFromLesson(sourceText()||lessonText(LESSON_WORDS()));
-    render();stats();hint();mastery();strip();kbd();
+    var txt=sourceText();
+    if(!txt){var rp=Math.max(1,opts.repeat||1);txt=decorate(lessonText(Math.ceil(LESSON_WORDS()/rp)));}
+    setTextFromLesson(txt);
+    render();stats();hint();mastery();strip();kbd();preview();
   }
 
   /* ── metrics + mastery card ── */
@@ -609,6 +663,11 @@ function start(){
     var th=document.getElementById('total-keys-header');if(th)th.textContent=String(PROGRESSION.length);
     var bars=document.getElementById('ins-history');
     if(bars){bars.replaceChildren();S.lessons.slice(-12).forEach(function(r){var bar=document.createElement('i');bar.style.height=Math.max(3,Math.min(24,r.w/S.goal*16))+'px';bar.title=r.w.toFixed(1)+' wpm, '+r.a.toFixed(1)+'% accuracy';bars.appendChild(bar);});}
+    var dayKey=new Date().toLocaleDateString('en-CA'),dsec=((S.daily||{})[dayKey]||{}).seconds||0,gmin=dailyGoalMinutes||30;
+    var pct=Math.floor(dsec/(gmin*60)*100);
+    var pgl=document.getElementById('p-goal');if(pgl)pgl.textContent=pct+'% / '+gmin+' min';
+    var pgf=document.getElementById('p-goal-fill');if(pgf)pgf.style.width=Math.min(100,pct)+'%';
+    if(pct>=100&&goalFlashedDay!==dayKey){goalFlashedDay=dayKey;if(typeof flashPracticeEvent==='function')flashPracticeEvent('Daily goal reached: '+gmin+' minutes of practice today.');}
     var ps=document.getElementById('p-streak');
     if(ps)ps.textContent=S.streak>0?'Accuracy streak: '+S.streak+' lesson'+(S.streak===1?'':'s')+' at 95%+.':'No accuracy streaks.';
   }
@@ -627,6 +686,7 @@ function start(){
       el.reviewBanner.hidden=!review;
       if(review)el.reviewBannerText.textContent='Reviewing '+disp(it.cp)+' (key '+(reviewIdx+1)+') - key unlocking is paused.';
     }
+    fillJump();
     var ps=document.getElementById('progression-summary');if(ps)ps.textContent=review?('Reviewing key '+(reviewIdx+1)):'Automatic progression';
   }
   /* ── progression strip ── */
@@ -820,6 +880,7 @@ function start(){
       :!st.recentAccuracy?'Reach 95% accuracy in a completed lesson.'
       :st.samples<10?'Need 10 clean target timings.'
       :!st.starterReady?'Calibrate each starter key at goal speed.'
+      :!st.strictOk?'Strict mode: earlier keys must also reach your goal speed.'
       :'Best target speed is below your '+S.goal+' WPM goal.';
     if(!review&&typeof flashPracticeEvent==='function')flashPracticeEvent(guidance);
     if(typeof window.TankanProfileRefresh==='function')window.TankanProfileRefresh();
@@ -834,8 +895,8 @@ function start(){
   }
   function type(code,shiftKey){
     if(done)return;
-    var opts=produce(code,shiftKey);
-    if(!opts)return;
+    var cand=produce(code,shiftKey);
+    if(!cand)return;
     var now=Date.now();
     if(!t0)t0=now;
     var interval=lastKeyTime===null?0:now-lastKeyTime;
@@ -843,9 +904,16 @@ function start(){
     pendingShift.clear();
     lastKeyTime=now;
     var valid=interval>=40&&interval<=12000?interval/actions:0;
+    /* Space skips words: Space mid-word jumps to the start of the next word */
+    if(opts.spaceSkips&&cand.length&&cand[0]===' '&&cps[pos]!==' '){
+      var nx=cps.indexOf(' ',pos);pos=nx<0?cps.length:nx+1;
+      if(pos>=cps.length){render();finishLesson();}
+      else{render();stats();hint();mastery();announce('next');}
+      return;
+    }
     var ok=false,matched=0,matchedCps=[];
-    for(var i=0;i<opts.length&&!ok;i++){
-      var s=opts[i],variants=[s];
+    for(var i=0;i<cand.length&&!ok;i++){
+      var s=cand[i],variants=[s];
       if(LATIN_DIG[s])variants.push(LATIN_DIG[s]);
       for(var j=0;j<variants.length;j++){
         var v=variants[j],a=Array.from(v);
@@ -857,7 +925,15 @@ function start(){
       var exp=cps[pos],st=ks(exp);st.errors++;
       if(typeof sound==='object'&&sound.error)sound.error();
       render(true);setTimeout(function(){el.textCurrent.classList.remove('error-flash');},250);
-      errStreak++;announce('error');stats();mastery();save();
+      errStreak++;announce('error');
+      if(opts.stopOnError===false){
+        /* stop-on-error off: the miss counts, the cursor moves on past that character */
+        var cl=null;for(var q=0;q<clusters.length;q++){if(pos>=clusters[q][0]&&pos<clusters[q][1]){cl=clusters[q];break;}}
+        pos=cl?cl[1]:pos+1;
+        if(pos>=cps.length){save();render();finishLesson();return;}
+        render();
+      }
+      stats();mastery();save();
       return;
     }
     if(typeof sound==='object'&&sound.click)sound.click();
@@ -913,9 +989,20 @@ function start(){
     sel.addEventListener('change',function(){S.goal=parseInt(sel.value,10)||25;save();stats();mastery();strip();kbd();});
     chip.appendChild(lab);chip.appendChild(sel);tm.appendChild(chip);
   }
-  /* hide Remington-only daily-goal bits in the substats row */
-  var pg=document.getElementById('p-goal');if(pg&&pg.parentNode)pg.parentNode.style.display='none';
-  var gt=document.querySelector('.practice-substats .goal-track');if(gt)gt.style.display='none';
+  /* Learning mode (jump to any key) and daily goal: Inscript's own handlers run first */
+  var jumpSel=document.getElementById('jump-select');
+  if(jumpSel)jumpSel.addEventListener('change',function(e){
+    e.stopImmediatePropagation();e.stopPropagation();
+    if(jumpSel.value==='auto'){review=false;}
+    else{var ix=parseInt(jumpSel.value,10);if(!(ix>=0&&ix<=S.h))return;review=ix!==S.h;reviewIdx=ix;}
+    save();newLesson();input.focus({preventScroll:true});
+  },true);
+  var dgSel=document.getElementById('daily-goal-select-lesson');
+  if(dgSel){
+    dgSel.value=String(dailyGoalMinutes);
+    dgSel.addEventListener('change',function(e){e.stopImmediatePropagation();e.stopPropagation();dailyGoalMinutes=Number(dgSel.value)||30;saveStorage();stats();},true);
+  }
+  (function(){var k=new Date().toLocaleDateString('en-CA');if((((S.daily||{})[k]||{}).seconds||0)>=(dailyGoalMinutes||30)*60)goalFlashedDay=k;})();
   /* the goal select above is the single goal control in Inscript mode */
   var lg=document.getElementById('lead-goal-speed');if(lg){var lc=lg.closest('.metric-chip');if(lc)lc.style.display='none';}
 
@@ -937,8 +1024,7 @@ function start(){
       },true);
     })();
     var hideRow=function(id){var e=document.getElementById(id);if(!e)return;var r=e.closest('.ls-row,.ls-check');(r||e).classList.add('ins-hide');};
-    ['jump-select','opt-strict','opt-repeat','opt-punct','opt-no-alt','no-alt-note','opt-stop','opt-skip','daily-goal-select-lesson','lp-keys','lp-current','lp-sample'].forEach(hideRow);
-    Array.prototype.forEach.call(document.querySelectorAll('#lesson-settings h4'),function(h){if(/Lesson preview/.test(h.textContent))h.classList.add('ins-hide');});
+    ['opt-no-alt','no-alt-note'].forEach(hideRow);
     var slider=document.getElementById('speed-goal-select'),ls=document.getElementById('lesson-settings');
     var syncGoal=function(){
       if(slider)slider.value=String(S.goal);

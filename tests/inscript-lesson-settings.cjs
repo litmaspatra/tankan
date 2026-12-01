@@ -22,7 +22,7 @@ const path = require('node:path');
     // 1. panel is visible and opens
     assert.ok(await page.locator('#lesson-settings').isVisible(), 'lesson settings visible in Inscript');
     await page.click('#lesson-settings > summary'); await page.waitForTimeout(200);
-    for (const id of ['jump-select', 'opt-no-alt', 'opt-repeat']) assert.equal(await page.locator('#' + id).isVisible(), false, id + ' hidden (Kruti only)');
+    for (const id of ['opt-no-alt']) assert.equal(await page.locator('#' + id).isVisible(), false, id + ' hidden (Kruti only)');
     assert.ok(await page.locator('#words-select').isVisible(), 'words per lesson shown');
     await page.screenshot({ path: 'test-results/inscript-settings.png' });
     // 2. words per lesson changes guided lesson length
