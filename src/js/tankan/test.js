@@ -98,7 +98,10 @@
                 while (a > 0 && s.units[a] !== ' ') a--;
                 s.win = a;
             }
-            vUnits = s.units.slice(s.win, s.win + 1400); vPos = s.pos - s.win;
+            /* end the window on a whole word, never mid-word (the text itself never runs out) */
+            let wEnd = Math.min(s.units.length, s.win + 1400);
+            if (wEnd < s.units.length) { while (wEnd > s.win + 600 && s.units[wEnd] !== ' ') wEnd--; }
+            vUnits = s.units.slice(s.win, wEnd); vPos = s.pos - s.win;
             vMiss = new Set(); s.miss.forEach(m => { if (m >= s.win) vMiss.add(m - s.win); });
         }
         if (!ins) {
