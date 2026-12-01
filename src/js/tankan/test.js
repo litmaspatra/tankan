@@ -36,7 +36,9 @@
     /* ---------- text supply ---------- */
     function buildWordBank() {
         if (wordBank) return wordBank;
-        const all = [...new Set([...HINDI_WORD_BANK, ...FREQUENCY_WORDS, ...OFFICIAL_WORDS])];
+        /* loan-word nuktas (ज़ फ़ क़ ख़ ग़ य़) are dropped; ड़ and ढ़ stay, they are native Hindi letters */
+        const noLoanNukta = w => w.normalize('NFD').replace(/([\u091c\u092b\u0915\u0916\u0917\u092f])\u093c/g, '$1').normalize('NFC');
+        const all = [...new Set([...HINDI_WORD_BANK, ...FREQUENCY_WORDS, ...OFFICIAL_WORDS].map(noLoanNukta))];
         wordBank = { 6: [], 7: [], 8: [] };
         const BAD = new Set(['काळजो', 'कोऽपि', 'देवोऽपि', 'सोऽपि', 'सोऽहम्', 'मुद्दाई', 'नगरविकास', 'मुख्यसचिव', 'रुपरेखा', 'ह्लादन', 'ह्लादिनी']);
         for (const w of all) {
