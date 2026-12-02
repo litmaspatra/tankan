@@ -5,8 +5,8 @@
         // full text arrives by injecting the book's own script when the user
         // actually opens it. Bump the version here when a book file changes.
         const LAZY_BOOK_SRC={
-            godan:'data/books/godan.js?v=20261114a',
-            nirmala:'data/books/nirmala.js?v=20261116-input4'
+            godan:'data/books/godan.js?v=20261202-kart',
+            nirmala:'data/books/nirmala.js?v=20261202-kart'
         };
         const bookLoadPromises={};
         function bookIsReady(book){return !!book&&Array.isArray(book.lines);}
