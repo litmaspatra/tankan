@@ -26,7 +26,9 @@
     let kbHome = null;
 
     const isInscript = () => !!(window.TankanInscript && TankanInscript.active);
-    const conv = t => unicodeToKrutiDev(t, { noAlt: true });
+    /* Chandrabindu keeps its real glyph (¡) so मूर्तियाँ reads right; Kruti has no key for it,
+       so the anusvara key (a) is accepted in its place. Other Alt-code glyphs stay out of the Test. */
+    const conv = t => t.split('ँ').map(x => unicodeToKrutiDev(x, { noAlt: true })).join('\u00A1');
     const typeable = t => !/[\u0900-\u097F]/.test(conv(t));
     const inscriptOk = t => Array.from(t).every(c => c === ' ' || PUNCT.includes(c) || c in TankanInscript.REV);
     const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -139,7 +141,7 @@
         const s = run.seg;
         if (s.pos >= s.units.length) return;
         try {
-            const hint = getKrutiKeystrokeHint(s.units[s.pos], s.pos > 0 ? s.units[s.pos - 1] : null);
+            const hint = getKrutiKeystrokeHint(s.units[s.pos] === '\u00A1' ? 'a' : s.units[s.pos], s.pos > 0 ? s.units[s.pos - 1] : null);
             updateKeyboardHighlights({ targetKey: hint.physicalKey, isShifted: hint.isShifted });
             document.querySelectorAll('#keyboard-frame .unlocked,#keyboard-frame [class*="heat-"]').forEach(k => k.classList.remove('unlocked', 'heat-1', 'heat-2', 'heat-3'));
         } catch (_) { /* hint is cosmetic */ }
@@ -216,7 +218,8 @@
         render(true); updateStats();
     }
     function pressKruti(pressed) {
-        if (pressed === run.seg.units[run.seg.pos]) hit(1, false, pressed); else miss();
+        const u = run.seg.units[run.seg.pos];
+        if (pressed === u || (u === '\u00A1' && pressed === 'a')) hit(1, false, pressed); else miss();
     }
     function pressInscript(code, shift) {
         const I = TankanInscript, m = I.MAP[code];
