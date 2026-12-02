@@ -53,7 +53,7 @@
             s = s.replace(/\u0930\u094D([\u0915-\u0939](\u093E|\u093F|\u0940|\u0941|\u0942|\u0947|\u0948|\u094B|\u094C|\u0902)?)/g, '$1Z');
 
             // 2. Chhoti 'i' matra reordering: consonant + \u093F (ि) -> f + consonant
-            s = s.replace(/([\u0915-\u0939]\u094D)?([\u0915-\u0939]\u093C?)\u093F/g, (match, half, cons) => {
+            s = s.replace(/((?:[\u0915-\u0939]\u093C?\u094D)*)([\u0915-\u0939]\u093C?)\u093F/g, (match, half, cons) => {
                 return 'f' + (half || '') + cons;
             });
 

@@ -234,6 +234,7 @@
         if (e.key === 'Escape') { e.preventDefault(); newTest(); return; }
         if (e.ctrlKey || e.metaKey) return;
         if (e.code && e.code.startsWith('Numpad')) { e.preventDefault(); return; }
+        if (e.key === 'Enter' && run && run.state === 'done') { e.preventDefault(); newTest(); return; }
         if (e.key.length > 1) { if (e.key === 'Backspace' || e.key === 'Enter') e.preventDefault(); return; }
         e.preventDefault();
         if (!run) return;
@@ -310,7 +311,7 @@
         r.innerHTML = `<div class="tst-big"><b>${wpm.toFixed(1)}</b> wpm &middot; <b>${acc.toFixed(1)}%</b> accuracy &middot; ${secs}s</div>
 <div class="tst-sub">avg word length ${avg.toFixed(1)} keys &middot; ${run.keyDepress} key depressions</div>
 <div class="tst-note">counted in typed keys, not rendered characters: each half letter is one key, spaces excluded</div>
-<div class="tst-graph">${graph()}<div class="tst-leg"><span style="color:var(--accent)">&mdash; wpm</span><span>-- raw</span><span style="color:var(--error)">&times; errors</span><i>Space for a new test &middot; results are not saved</i></div></div>${credits}`;
+<div class="tst-graph">${graph()}<div class="tst-leg"><span style="color:var(--accent)">&mdash; wpm</span><span>-- raw</span><span style="color:var(--error)">&times; errors</span><i>Space or Enter for a new test &middot; results are not saved</i></div></div>${credits}`;
         $('test-play').hidden = true; r.hidden = false;
         input.focus({ preventScroll: true });
     }
