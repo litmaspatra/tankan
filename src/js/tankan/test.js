@@ -26,14 +26,11 @@
     let kbHome = null;
 
     const isInscript = () => !!(window.TankanInscript && TankanInscript.active);
-    /* Letters Kruti only has as Alt codes would otherwise be swapped for a different letter in the
-       Test (ँ->ं, ञ->न, ऽ->अ). They keep their real glyph; the stand-in key is accepted for them
-       (ँ: a, ऊ: m, ञ: u, ऽ: v). */
-    const ALT_STAND_IN = { '\u00A1': 'a', '\u00C5': 'm', '\u00A5': 'u', '\u00B7': 'v' };
-    const conv = t => t.split(/(ँ|ऊ|(?<!\u094D)ञ\u094D?|ऽ)/).map(x =>
-        x === 'ँ' ? '\u00A1' : x === 'ऊ' ? '\u00C5' : x === 'ञ' ? '\u00A5' : x === 'ञ्' ? '\u00A5~' : x === 'ऽ' ? '\u00B7'
-        : unicodeToKrutiDev(x, { noAlt: true })).join('');
-    const typeable = t => !/[\u0900-\u097F]/.test(conv(t));
+    /* Test text never needs Alt codes. Chandrabindu is shown as bindu (ं) on Kruti; the few words
+       with letters that exist only as Alt codes (ऊ, ञ other than ज्ञ, ऽ) are left out of the Test. */
+    const conv = t => unicodeToKrutiDev(t.replace(/ँ/g, 'ं'), { noAlt: true });
+    const needsAlt = t => /ऊ|ऽ|(?<!ज्)ञ/.test(t);
+    const typeable = t => !needsAlt(t) && !/[\u0900-\u097F]/.test(conv(t));
     const inscriptOk = t => Array.from(t).every(c => c === ' ' || PUNCT.includes(c) || c in TankanInscript.REV);
     const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
     const fmtTime = s => { s = Math.max(0, s); const m = Math.floor(s / 60); return String(m).padStart(2, '0') + ':' + (s - m * 60).toFixed(1).padStart(4, '0'); };
@@ -104,6 +101,22 @@
             if (s.win === undefined || s.pos < s.win || s.pos - s.win > 500) {
                 let a = Math.max(0, s.pos - 120);
                 while (a > 0 && s.units[a] !== ' ') a--;
+                /* Re-start the window on a line that is already on screen, so no word
+                   changes line when the window moves (a different first word re-wraps everything). */
+                if (!ins && s.win !== undefined && s.pos >= s.win) {
+                    try {
+                        let off = 0, lastTop = null, best = null;
+                        for (const n of nodes) for (const c of n.childNodes) {
+                            const len = c.textContent.length;
+                            if (c.nodeType === 1 && c.classList.contains('w')) {
+                                const top = Math.round(c.getBoundingClientRect().top);
+                                if (lastTop === null || top > lastTop + 4) { if (s.win + off <= s.pos - 60) best = s.win + off; lastTop = top; }
+                            }
+                            off += len;
+                        }
+                        if (best !== null && best <= s.pos - 60 && (s.units[best] === undefined || s.units[best] !== ' ')) a = best;
+                    } catch (_) { /* keep the plain window start */ }
+                }
                 s.win = a;
             }
             /* end the window on a whole word, never mid-word (the text itself never runs out) */
@@ -145,7 +158,7 @@
         const s = run.seg;
         if (s.pos >= s.units.length) return;
         try {
-            const hint = getKrutiKeystrokeHint(ALT_STAND_IN[s.units[s.pos]] || s.units[s.pos], s.pos > 0 ? s.units[s.pos - 1] : null);
+            const hint = getKrutiKeystrokeHint(s.units[s.pos], s.pos > 0 ? s.units[s.pos - 1] : null);
             updateKeyboardHighlights({ targetKey: hint.physicalKey, isShifted: hint.isShifted });
             document.querySelectorAll('#keyboard-frame .unlocked,#keyboard-frame [class*="heat-"]').forEach(k => k.classList.remove('unlocked', 'heat-1', 'heat-2', 'heat-3'));
         } catch (_) { /* hint is cosmetic */ }
@@ -223,7 +236,7 @@
     }
     function pressKruti(pressed) {
         const u = run.seg.units[run.seg.pos];
-        if (pressed === u || (ALT_STAND_IN[u] === pressed)) hit(1, false, pressed); else miss();
+        if (pressed === u || false) hit(1, false, pressed); else miss();
     }
     function pressInscript(code, shift) {
         const I = TankanInscript, m = I.MAP[code];
