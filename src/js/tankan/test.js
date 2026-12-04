@@ -174,10 +174,11 @@
     const elapsed = () => !run || !run.t0 ? 0 : ((run.tEnd || Date.now()) - run.t0) / 1000;
 
     /* ---------- lifecycle ---------- */
-    function newTest() {
+    function newTest(again) {
+        const prevFirst = again === true && run && run.used[0] ? run.used[0].p : null;
         clearInterval(tick); tick = null;
         $('test-results').hidden = true; $('test-play').hidden = false;
-        const first = T.mode ? timedPassage() : nextPassage();
+        const first = prevFirst || (T.mode ? timedPassage() : nextPassage());
         run = { state: 'idle', seg: makeSeg(first), used: [], correct: 0, errors: 0, keys: 0, words: 0, keyDepress: 0, ev: [], errT: [], t0: 0, tEnd: 0, curWord: false };
         run.used.push(run.seg);
         stream.scrollTop = 0;
@@ -305,6 +306,39 @@
         for (const t of run.errT) { if (t > run.tEnd - run.t0) continue; const x = X(Math.max(1, Math.min(total, t / 1000))); svg += `<path d="M${x - 4} ${Tp - 6}l8 8m0-8l-8 8" stroke="var(--error)" stroke-width="2" fill="none"/>`; }
         return svg + '</svg>';
     }
+    /* Result card: drawn on a canvas in the user's current theme (accent as the card, background colour as ink). Nothing is uploaded or stored. */
+    async function drawCard(d) {
+        const cs = getComputedStyle(document.documentElement);
+        const v = (n, f) => (cs.getPropertyValue(n) || '').trim() || f;
+        const card = v('--accent', '#f0a62c'), ink = v('--bg', '#1a1205');
+        const FAM = '"Space Grotesk","Noto Sans Devanagari",system-ui,sans-serif';
+        try { await Promise.all([document.fonts.load('700 100px "Space Grotesk"'), document.fonts.load('700 60px "Noto Sans Devanagari"', 'टंकण')]); } catch (_) { /* fall back to system fonts */ }
+        const S = 1080, c = document.createElement('canvas'); c.width = c.height = S;
+        const x = c.getContext('2d');
+        const rr = (X, Y, W, H, R) => { x.beginPath(); x.moveTo(X + R, Y); x.arcTo(X + W, Y, X + W, Y + H, R); x.arcTo(X + W, Y + H, X, Y + H, R); x.arcTo(X, Y + H, X, Y, R); x.arcTo(X, Y, X + W, Y, R); x.closePath(); };
+        x.fillStyle = card; x.fillRect(0, 0, S, S);
+        x.textBaseline = 'alphabetic';
+        // logo tile
+        x.fillStyle = ink; rr(80, 80, 96, 96, 22); x.fill();
+        x.fillStyle = card; x.font = '700 60px ' + FAM; x.textAlign = 'center'; x.fillText('ट', 128, 148);
+        x.textAlign = 'left'; x.fillStyle = ink; x.font = '700 58px ' + FAM; x.fillText('टंकण', 198, 130);
+        x.globalAlpha = .8; x.font = '600 28px ' + FAM; x.fillText('Hindi typing test', 198, 168); x.globalAlpha = 1;
+        // big number
+        let fs = 420; x.font = '800 ' + fs + 'px ' + FAM;
+        while (x.measureText(d.wpm).width > S - 160 && fs > 200) { fs -= 10; x.font = '800 ' + fs + 'px ' + FAM; }
+        x.fillText(d.wpm, 74, 590);
+        x.font = '700 70px ' + FAM; x.fillText('words per minute', 80, 700);
+        // pills
+        x.font = '700 40px ' + FAM; let px = 80;
+        for (const t of [d.acc, d.len, d.layout]) {
+            const w = x.measureText(t).width + 68;
+            x.fillStyle = ink; rr(px, 770, w, 80, 40); x.fill();
+            x.fillStyle = card; x.fillText(t, px + 34, 824); px += w + 18;
+        }
+        x.fillStyle = ink; x.font = '700 36px ' + FAM; x.fillText('Can you beat it?', 80, 975);
+        x.font = '700 48px ' + FAM; x.textAlign = 'right'; x.fillText('tankan.in', S - 80, 980);
+        return new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error('card')), 'image/png'));
+    }
     function showResults() {
         const el = Math.max(0.001, elapsed()), c = run.correct, e = run.errors;
         const acc = c + e ? c / (c + e) * 100 : 100, wpm = c / 5 / (el / 60);
@@ -330,22 +364,50 @@
         const r = $('test-results');
         r.innerHTML = `<div class="tst-big"><b>${wpm.toFixed(1)}</b> wpm &middot; <b>${acc.toFixed(1)}%</b> accuracy &middot; ${secs}s</div>
 <div class="tst-sub">avg word length ${avg.toFixed(1)} keys &middot; ${run.keyDepress} key depressions</div>
-<div class="tst-share"><button type="button" class="tst-sharebtn" id="test-share">Share result</button><span class="tst-sharemsg" id="test-share-msg" role="status"></span></div>
+<div class="tst-share"><div class="tst-sharebtns"><button type="button" class="tst-sharebtn" id="test-next">Next test</button><button type="button" class="tst-sharebtn alt" id="test-retry">Retry</button></div><img id="test-card-prev" class="tst-cardprev" alt="Result card preview" width="220" height="220"><div class="tst-sharebtns"><button type="button" class="tst-sharebtn" id="test-share">Share</button><button type="button" class="tst-sharebtn alt" id="test-copyimg">Copy image</button><button type="button" class="tst-sharebtn alt" id="test-saveimg">Save</button></div><span class="tst-sharemsg" id="test-share-msg" role="status"></span></div>
 <div class="tst-note">counted in typed keys, not rendered characters: each half letter is one key, spaces excluded</div>
-<div class="tst-graph">${graph()}<div class="tst-leg"><span style="color:var(--accent)">&mdash; wpm</span><span>-- raw</span><span style="color:var(--error)">&times; errors</span><i>Space or Enter for a new test &middot; results are not saved</i></div></div>${credits}`;
+<div class="tst-graph">${graph()}<div class="tst-leg"><span style="color:var(--accent)">&mdash; wpm</span><span>-- raw</span><span style="color:var(--error)">&times; errors</span><i>Space or Enter for the next test &middot; results are not saved</i></div></div>${credits}`;
         const shareText = `I typed ${wpm.toFixed(1)} WPM with ${acc.toFixed(1)}% accuracy in ${secs}s on Tankan's Hindi typing test (${isInscript() ? 'Inscript' : 'Kruti Dev'}). Try it: https://tankan.in/`;
-        const shareBtn = $('test-share'), shareMsg = $('test-share-msg');
-        shareBtn.addEventListener('click', async e => {
+        const layoutName = isInscript() ? 'Inscript' : 'Kruti Dev';
+        const shareMsg = $('test-share-msg');
+        let cardBlob = null;
+        const say = m => { shareMsg.textContent = m; clearTimeout(say.t); if (m) say.t = setTimeout(() => { shareMsg.textContent = ''; }, 3000); };
+        const getBlob = async () => cardBlob || (cardBlob = await drawCard({ wpm: wpm.toFixed(1), acc: acc.toFixed(1) + '% accuracy', len: secs + 's', layout: layoutName }));
+        getBlob().then(b => { $('test-card-prev').src = URL.createObjectURL(b); }).catch(() => { $('test-card-prev').hidden = true; });
+        $('test-next').addEventListener('click', e => { e.stopPropagation(); newTest(); });
+        $('test-retry').addEventListener('click', e => { e.stopPropagation(); newTest(true); });
+        ['test-next', 'test-retry'].forEach(id => $(id).addEventListener('keydown', e => e.stopPropagation()));
+        const refocus = () => input.focus({ preventScroll: true });
+        const guard = el => { el.addEventListener('keydown', e => e.stopPropagation()); };
+        ['test-share', 'test-copyimg', 'test-saveimg'].forEach(id => guard($(id)));
+        $('test-share').addEventListener('click', async e => {
             e.stopPropagation();
-            const done = m => { shareMsg.textContent = m; setTimeout(() => { shareMsg.textContent = ''; }, 2500); input.focus({ preventScroll: true }); };
-            if (navigator.share) {
-                try { await navigator.share({ title: 'My Tankan typing result', text: shareText }); done(''); return; }
-                catch (err) { if (err && err.name === 'AbortError') { done(''); return; } }
-            }
-            try { await navigator.clipboard.writeText(shareText); done('Copied. Paste it anywhere to share.'); }
-            catch (_) { window.prompt('Copy your result:', shareText); done(''); }
+            try {
+                const blob = await getBlob(), file = new File([blob], 'tankan-result.png', { type: 'image/png' });
+                if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], text: shareText }); refocus(); return; }
+                if (navigator.share) { await navigator.share({ title: 'My Tankan typing result', text: shareText }); refocus(); return; }
+                say('Sharing is not available here. Use Copy image or Save.');
+            } catch (err) { if (!(err && err.name === 'AbortError')) say('Could not share. Use Copy image or Save.'); }
+            refocus();
         });
-        shareBtn.addEventListener('keydown', e => e.stopPropagation());
+        $('test-copyimg').addEventListener('click', async e => {
+            e.stopPropagation();
+            try {
+                if (!window.ClipboardItem || !navigator.clipboard || !navigator.clipboard.write) throw new Error('no clipboard');
+                await navigator.clipboard.write([new ClipboardItem({ 'image/png': getBlob() })]);
+                say('Image copied. Paste it anywhere.');
+            } catch (_) { say('This browser cannot copy images. Use Save instead.'); }
+            refocus();
+        });
+        $('test-saveimg').addEventListener('click', async e => {
+            e.stopPropagation();
+            try {
+                const a = document.createElement('a'); a.href = URL.createObjectURL(await getBlob()); a.download = 'tankan-result.png';
+                document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+                say('Saved.');
+            } catch (_) { say('Could not save the image.'); }
+            refocus();
+        });
         $('test-play').hidden = true; r.hidden = false;
         input.focus({ preventScroll: true });
     }
