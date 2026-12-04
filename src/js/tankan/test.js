@@ -330,8 +330,22 @@
         const r = $('test-results');
         r.innerHTML = `<div class="tst-big"><b>${wpm.toFixed(1)}</b> wpm &middot; <b>${acc.toFixed(1)}%</b> accuracy &middot; ${secs}s</div>
 <div class="tst-sub">avg word length ${avg.toFixed(1)} keys &middot; ${run.keyDepress} key depressions</div>
+<div class="tst-share"><button type="button" class="tst-sharebtn" id="test-share">Share result</button><span class="tst-sharemsg" id="test-share-msg" role="status"></span></div>
 <div class="tst-note">counted in typed keys, not rendered characters: each half letter is one key, spaces excluded</div>
 <div class="tst-graph">${graph()}<div class="tst-leg"><span style="color:var(--accent)">&mdash; wpm</span><span>-- raw</span><span style="color:var(--error)">&times; errors</span><i>Space or Enter for a new test &middot; results are not saved</i></div></div>${credits}`;
+        const shareText = `I typed ${wpm.toFixed(1)} WPM with ${acc.toFixed(1)}% accuracy in ${secs}s on Tankan's Hindi typing test (${isInscript() ? 'Inscript' : 'Kruti Dev'}). Try it: https://tankan.in/`;
+        const shareBtn = $('test-share'), shareMsg = $('test-share-msg');
+        shareBtn.addEventListener('click', async e => {
+            e.stopPropagation();
+            const done = m => { shareMsg.textContent = m; setTimeout(() => { shareMsg.textContent = ''; }, 2500); input.focus({ preventScroll: true }); };
+            if (navigator.share) {
+                try { await navigator.share({ title: 'My Tankan typing result', text: shareText }); done(''); return; }
+                catch (err) { if (err && err.name === 'AbortError') { done(''); return; } }
+            }
+            try { await navigator.clipboard.writeText(shareText); done('Copied. Paste it anywhere to share.'); }
+            catch (_) { window.prompt('Copy your result:', shareText); done(''); }
+        });
+        shareBtn.addEventListener('keydown', e => e.stopPropagation());
         $('test-play').hidden = true; r.hidden = false;
         input.focus({ preventScroll: true });
     }

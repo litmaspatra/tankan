@@ -39,3 +39,7 @@
    (no bold) and the space cursor must stay an ordinary inline space. */
 #test-stream .text-current{font-weight:inherit!important;transition:none}
 #test-stream .text-current.space-cursor{display:inline!important;width:auto;height:auto;vertical-align:baseline}
+#panel-test .tst-share{display:flex;align-items:center;justify-content:center;gap:10px;margin:10px 0 4px}
+#panel-test .tst-sharebtn{background:var(--accent);color:#1a1205;border:0;border-radius:6px;padding:7px 16px;font:inherit;font-weight:600;cursor:pointer}
+#panel-test .tst-sharebtn:hover{filter:brightness(1.1)}
+#panel-test .tst-sharemsg{font-size:.8rem;color:var(--text-dim)}
