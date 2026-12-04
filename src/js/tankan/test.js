@@ -320,7 +320,7 @@
         x.textBaseline = 'alphabetic';
         // logo tile
         x.fillStyle = ink; rr(80, 80, 96, 96, 22); x.fill();
-        x.fillStyle = card; x.font = '700 60px ' + FAM; x.textAlign = 'center'; x.fillText('ट', 128, 148);
+        x.fillStyle = card; x.font = '700 54px ' + FAM; x.textAlign = 'center'; x.fillText('टं', 128, 146);
         x.textAlign = 'left'; x.fillStyle = ink; x.font = '700 58px ' + FAM; x.fillText('टंकण', 198, 130);
         x.globalAlpha = .8; x.font = '600 28px ' + FAM; x.fillText('Hindi typing test', 198, 168); x.globalAlpha = 1;
         // big number
