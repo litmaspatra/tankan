@@ -90,6 +90,17 @@
                     isShifted: hint.isShifted
                 });
 
+                // Screen-reader progress (same idea as Inscript): the visible stream is
+                // aria-hidden, so after each keystroke the polite live region names the
+                // next key to press. The counter keeps repeats unique so the same key
+                // twice in a row is announced again. Nothing is spoken before the first key.
+                if (el.srAnnounce && cursorIndex > 0 || (el.srAnnounce && sessionErrors > 0)) {
+                    const lbl = hint.keyLabel + (hint.hindiChar && hint.hindiChar !== hint.keyLabel ? ' (' + hint.hindiChar + ')' : '');
+                    el.srAnnounce.textContent = previousAttemptWrong
+                        ? 'Expected ' + lbl + ' - error ' + sessionErrors
+                        : 'Next ' + (cursorIndex + 1) + ' of ' + targetKrutiText.length + ': ' + lbl;
+                } else if (el.srAnnounce) el.srAnnounce.textContent = '';
+
                 // Alt code: folded into the fixed-height hint strip so the
                 // page layout never shifts when a conjunct comes up.
                 const altCode = GLYPH_TO_ALT_CODE[hint.hindiChar];
@@ -98,6 +109,7 @@
                     el.liveHintDetail.textContent = (hint.detail ? '(' + hint.detail + ') ' : '') + '• Alt + ' + altCode + ' on Numpad' + (catalogRow?.gail ? ' • ' + catalogRow.gail : '');
                 }
             } else {
+                if (el.srAnnounce) el.srAnnounce.textContent = '';
                 el.liveHintKey.textContent = '✓';
                 el.liveHintChar.textContent = 'Lesson Complete!';
                 el.liveHintDetail.textContent = '';

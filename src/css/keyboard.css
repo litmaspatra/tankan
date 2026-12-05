@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════
-   SHARED KEYBOARD SKIN — Tankan (index.html) & HiKeymash (hikeymash.html)
+   KEYBOARD SKIN — Tankan (index.html)
    keybr.com look: flat square borderless keys with even gaps on a
    rounded flat frame; the next key gets a thin ring around its
    letter, Shift-needed keys get a flat accent fill, and Tankan's
@@ -46,8 +46,7 @@
 }
 
 /* keybr-style per-key confidence heat map (Tankan colours its keys
-   from measured per-key timings; HiKeymash collects no per-key stats,
-   so it never applies these classes):
+   from measured per-key timings):
    heat-1  yellow = practising, below 80% of goal speed
    heat-2  lime   = close, 80-99% of goal speed
    heat-3  green  = learnt, goal speed reached with 95%+ accuracy */

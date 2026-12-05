@@ -1,10 +1,10 @@
         // Backup & restore: export every tankan localStorage key (progress,
-        // stats, settings, book positions, keymash history) as a versioned
+        // stats, settings, book positions) as a versioned
         // JSON file or a copy-able TANKAN1. code, and import either safely.
         // Import validates the whole payload before anything is written and
         // always asks before replacing existing progress.
         (function () {
-            const PREFIXES = ['hikeybr_', 'hikeymash_'];
+            const PREFIXES = ['hikeybr_'];
             const CODE_PREFIX = 'TANKAN1.';
             const BACKUP_KIND = 'tankan-progress-backup';
 

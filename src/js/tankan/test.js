@@ -256,14 +256,11 @@
         if (e.key === 'Escape') { e.preventDefault(); newTest(); return; }
         if (e.ctrlKey || e.metaKey) return;
         if (e.code && e.code.startsWith('Numpad')) { e.preventDefault(); return; }
-        /* A Space or Enter that was already in flight when the test ended must not
-           wipe the results: ignore restart keys for a moment after the test ends. */
-        const justDone = () => run && run.state === 'done' && Date.now() - (run.doneAt || 0) < 900;
-        if (e.key === 'Enter' && run && run.state === 'done') { e.preventDefault(); if (!justDone()) newTest(); return; }
+        if (e.key === 'Enter' && run && run.state === 'done') { e.preventDefault(); return; }
         if (e.key.length > 1) { if (e.key === 'Backspace' || e.key === 'Enter') e.preventDefault(); return; }
         e.preventDefault();
         if (!run) return;
-        if (run.state === 'done') { if (e.key === ' ' && !justDone()) newTest(); return; }
+        if (run.state === 'done') return;   /* results stay until Next test / Retry is tapped */
         if (e.getModifierState && e.getModifierState('CapsLock')) return;
         if (isInscript()) { pressInscript(e.code, e.shiftKey); return; }
         let pressed = e.key;
@@ -283,17 +280,10 @@
     input.addEventListener('input', () => { input.value = ''; });
     $('test-canvas').addEventListener('mousedown', e => { e.preventDefault(); input.focus({ preventScroll: true }); });
     // While the Test tab is open, keep keystrokes away from the practice input.
-    // Restart keys on the results screen live here too: the input hides with #test-play
-    // when results show, so it cannot hold focus and its own listener never fires.
     document.addEventListener('keydown', e => {
         if (!panel.classList.contains('active')) return;
         const tag = document.activeElement ? document.activeElement.tagName.toLowerCase() : '';
-        if (run && run.state === 'done' && (e.key === ' ' || e.key === 'Enter') && tag !== 'button' && tag !== 'a') {
-            e.preventDefault();
-            if (Date.now() - (run.doneAt || 0) >= 900) newTest();
-            return;
-        }
-        if (tag !== 'input' && tag !== 'select' && tag !== 'textarea' && !e.ctrlKey && !e.metaKey) input.focus({ preventScroll: true });
+        if (tag !== 'input' && tag !== 'select' && tag !== 'textarea' && !(tag === 'button' && run && run.state === 'done') && !e.ctrlKey && !e.metaKey) input.focus({ preventScroll: true });
     }, true);
 
     /* ---------- results ---------- */
@@ -377,7 +367,7 @@
 <div class="tst-sub">avg word length ${avg.toFixed(1)} keys &middot; ${run.keyDepress} key depressions</div>
 <div class="tst-share"><div class="tst-sharebtns"><button type="button" class="tst-sharebtn" id="test-next">Next test</button><button type="button" class="tst-sharebtn alt" id="test-retry">Retry</button></div><img id="test-card-prev" class="tst-cardprev" alt="Result card preview" width="220" height="220"><div class="tst-sharebtns"><button type="button" class="tst-sharebtn" id="test-share">Share</button><button type="button" class="tst-sharebtn alt" id="test-copyimg">Copy image</button><button type="button" class="tst-sharebtn alt" id="test-saveimg">Save</button></div><span class="tst-sharemsg" id="test-share-msg" role="status"></span></div>
 <div class="tst-note">counted in typed keys, not rendered characters: each half letter is one key, spaces excluded</div>
-<div class="tst-graph">${graph()}<div class="tst-leg"><span style="color:var(--accent)">&mdash; wpm</span><span>-- raw</span><span style="color:var(--error)">&times; errors</span><i>Space or Enter for the next test &middot; results are not saved</i></div></div>${credits}`;
+<div class="tst-graph">${graph()}<div class="tst-leg"><span style="color:var(--accent)">&mdash; wpm</span><span>-- raw</span><span style="color:var(--error)">&times; errors</span><i>Tap Next test for another &middot; results are not saved</i></div></div>${credits}`;
         const shareText = `I typed ${wpm.toFixed(1)} WPM with ${acc.toFixed(1)}% accuracy in ${secs}s on Tankan's Hindi typing test (${isInscript() ? 'Inscript' : 'Kruti Dev'}). Try it: https://tankan.in/`;
         const layoutName = isInscript() ? 'Inscript' : 'Kruti Dev';
         const shareMsg = $('test-share-msg');
