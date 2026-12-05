@@ -16,8 +16,8 @@ const path = require('node:path');
             localStorage.clear();
             localStorage.setItem('hikeybr_store_v3', JSON.stringify(s));
             localStorage.setItem('hikeybr_book_progress_nirmala', '7');
-            localStorage.setItem('hikeymash_font', 'tankanclean');
-            localStorage.setItem('hikeymash_history_v1', '[]');
+            localStorage.setItem('hikeybr_font', 'tankanclean');
+            localStorage.setItem('hikeybr_history_v1', '[]');
         }, STORE);
         await page.reload();
         await page.click('#avatar-corner'); await page.click('button.nav-tab[data-target="settings"]');
@@ -38,7 +38,7 @@ const path = require('node:path');
     const payload = JSON.parse(decode(code));
     assert.equal(payload.kind, 'tankan-progress-backup');
     assert.equal(payload.version, 1, 'versioned format');
-    for (const k of ['hikeybr_store_v3', 'hikeybr_book_progress_nirmala', 'hikeymash_font', 'hikeymash_history_v1'])
+    for (const k of ['hikeybr_store_v3', 'hikeybr_book_progress_nirmala', 'hikeybr_font', 'hikeybr_history_v1'])
         assert.ok(k in payload.data, 'backup covers ' + k);
     assert.equal(JSON.parse(payload.data.hikeybr_store_v3).unlockedIndex, 10, 'Hindi text survives the encoding round trip');
 
@@ -58,13 +58,13 @@ const path = require('node:path');
     const restored = await page.evaluate(() => ({
         store: JSON.parse(localStorage.getItem('hikeybr_store_v3') || '{}'),
         book: localStorage.getItem('hikeybr_book_progress_nirmala'),
-        font: localStorage.getItem('hikeymash_font'),
+        font: localStorage.getItem('hikeybr_font'),
         unlocked: Tankan.unlockedIndex
     }));
     assert.equal(restored.store.unlockedIndex, 10, 'store restored verbatim');
     assert.equal(restored.store.totalTypedCount, 1234);
     assert.equal(restored.book, '7', 'book progress restored');
-    assert.equal(restored.font, 'tankanclean', 'keymash prefs restored');
+    assert.equal(restored.font, 'tankanclean', 'font pref restored');
     assert.equal(restored.unlocked, 10, 'app runs on the imported progress');
 
     // 3. Cancel path: valid code, user backs out, nothing changes.

@@ -64,7 +64,7 @@ const openProfile = async page => { await page.click('#avatar-corner'); await pa
     //    the keys must be byte-identical at every step.
     await page.evaluate(() => {
         localStorage.setItem('hikeybr_progress', JSON.stringify({ unlockedIndex: 7, wpm: 42 }));
-        localStorage.setItem('hikeymash_history', '[1,2,3]');
+        localStorage.setItem('hikeybr_history', '[1,2,3]');
     });
     const snap = () => page.evaluate(() => {
         const d = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); d[k] = localStorage.getItem(k); } return d;

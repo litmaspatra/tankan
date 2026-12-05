@@ -160,7 +160,7 @@
     // Durable owed-state, per account: survives tab closure. baseDataJson is
     // the cloud content the local changes built on (last acked state);
     // owedLocalJson is the local snapshot still owed to the account. Named
-    // tankan_sync_state_ so the backup sweep (hikeybr_/hikeymash_) never
+    // tankan_sync_state_ so the backup sweep (hikeybr_) never
     // uploads it, and per-uid so account B never consults account A's debt.
     const stateKey = id => 'tankan_sync_state_' + id;
     const readState = id => { try { return JSON.parse(localStorage.getItem(stateKey(id)) || '{}'); } catch (_) { return {}; } };
