@@ -197,6 +197,7 @@
         if (!run || run.state === 'done') return;
         run.tEnd = run.t0 + (T.mode ? Math.min(Date.now() - run.t0, T.mode * 1000) : Date.now() - run.t0);
         run.state = 'done';
+        run.doneAt = Date.now();
         clearInterval(tick); tick = null;
         updateStats();
         showResults();
@@ -255,11 +256,14 @@
         if (e.key === 'Escape') { e.preventDefault(); newTest(); return; }
         if (e.ctrlKey || e.metaKey) return;
         if (e.code && e.code.startsWith('Numpad')) { e.preventDefault(); return; }
-        if (e.key === 'Enter' && run && run.state === 'done') { e.preventDefault(); newTest(); return; }
+        /* A Space or Enter that was already in flight when the test ended must not
+           wipe the results: ignore restart keys for a moment after the test ends. */
+        const justDone = () => run && run.state === 'done' && Date.now() - (run.doneAt || 0) < 900;
+        if (e.key === 'Enter' && run && run.state === 'done') { e.preventDefault(); if (!justDone()) newTest(); return; }
         if (e.key.length > 1) { if (e.key === 'Backspace' || e.key === 'Enter') e.preventDefault(); return; }
         e.preventDefault();
         if (!run) return;
-        if (run.state === 'done') { if (e.key === ' ') newTest(); return; }
+        if (run.state === 'done') { if (e.key === ' ' && !justDone()) newTest(); return; }
         if (e.getModifierState && e.getModifierState('CapsLock')) return;
         if (isInscript()) { pressInscript(e.code, e.shiftKey); return; }
         let pressed = e.key;
@@ -279,9 +283,16 @@
     input.addEventListener('input', () => { input.value = ''; });
     $('test-canvas').addEventListener('mousedown', e => { e.preventDefault(); input.focus({ preventScroll: true }); });
     // While the Test tab is open, keep keystrokes away from the practice input.
+    // Restart keys on the results screen live here too: the input hides with #test-play
+    // when results show, so it cannot hold focus and its own listener never fires.
     document.addEventListener('keydown', e => {
         if (!panel.classList.contains('active')) return;
         const tag = document.activeElement ? document.activeElement.tagName.toLowerCase() : '';
+        if (run && run.state === 'done' && (e.key === ' ' || e.key === 'Enter') && tag !== 'button' && tag !== 'a') {
+            e.preventDefault();
+            if (Date.now() - (run.doneAt || 0) >= 900) newTest();
+            return;
+        }
         if (tag !== 'input' && tag !== 'select' && tag !== 'textarea' && !e.ctrlKey && !e.metaKey) input.focus({ preventScroll: true });
     }, true);
 
@@ -373,7 +384,10 @@
         let cardBlob = null;
         const say = m => { shareMsg.textContent = m; clearTimeout(say.t); if (m) say.t = setTimeout(() => { shareMsg.textContent = ''; }, 3000); };
         const getBlob = async () => cardBlob || (cardBlob = await drawCard({ wpm: wpm.toFixed(1), acc: acc.toFixed(1) + '% accuracy', len: secs + 's', layout: layoutName }));
-        getBlob().then(b => { $('test-card-prev').src = URL.createObjectURL(b); }).catch(() => { $('test-card-prev').hidden = true; });
+        /* The preview uses a data URL, not a blob URL: the site's Content-Security-Policy
+           img-src allows data: but not blob:, so a blob preview is blocked. */
+        const blobToDataURL = b => new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.onerror = rej; fr.readAsDataURL(b); });
+        getBlob().then(b => blobToDataURL(b)).then(u => { $('test-card-prev').src = u; }).catch(() => { $('test-card-prev').hidden = true; });
         $('test-next').addEventListener('click', e => { e.stopPropagation(); newTest(); });
         $('test-retry').addEventListener('click', e => { e.stopPropagation(); newTest(true); });
         ['test-next', 'test-retry'].forEach(id => $(id).addEventListener('keydown', e => e.stopPropagation()));
@@ -402,8 +416,8 @@
         $('test-saveimg').addEventListener('click', async e => {
             e.stopPropagation();
             try {
-                const a = document.createElement('a'); a.href = URL.createObjectURL(await getBlob()); a.download = 'tankan-result.png';
-                document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+                const a = document.createElement('a'); a.href = await blobToDataURL(await getBlob()); a.download = 'tankan-result.png';
+                document.body.appendChild(a); a.click(); a.remove();
                 say('Saved.');
             } catch (_) { say('Could not save the image.'); }
             refocus();
