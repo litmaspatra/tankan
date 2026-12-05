@@ -864,6 +864,10 @@ function start(){
   }
   function finishLesson(){
     done=true;window.__insDur=Date.now()-t0;
+    /* clear the per-keystroke live prompt so it never shows a stale last-key
+       prompt after the lesson has ended (lesson end itself is announced by
+       flashPracticeEvent) */
+    if(el.srAnnounce)el.srAnnounce.textContent='';
     commitMeasurements();recordLesson();
     var st=unlockState();
     /* S.u can sit below S.h after an order migration (keys already unlocked): clearing still moves to the next key */

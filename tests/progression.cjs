@@ -90,9 +90,12 @@ const path=require('node:path');
  assert.equal(await page.evaluate(()=>[...document.getElementById('lp-keys').children].some(c=>['क्त','ट्ट','ड्ड','क्र','ट्ठ','ह्ल','ह्न','द्द','त्त','फ्र','ह्र','ँ','फ्','य्','ऊ','ञ','ऽ'].includes(c.textContent))),false,'preview hides every skipped glyph');
  assert.equal(await page.evaluate(()=>[...document.getElementById('jump-select').options].some(o=>/Half-Ya|Nya|Phra|Hra conjunct|Half-Pha|Avagraha|Chandrabindu|Badi Oo vowel|Dda conjunct|Tta \(dental\)|Kta conjunct|Tta conjunct|Ddda|Kra conjunct|Ttha|Hla|Hna/.test(o.textContent))),false,'skipped levels not in review list');
  // Alt-only glyphs never appear in guided lessons (book/paragraph mode only).
+ // Check the ACTUAL invariant: with the noAlt decomposition the lesson runs with,
+ // no word may need a non-ASCII Alt-code byte. (The old check substring-matched
+ // decomposed glyph bytes - फ्र='Qz' etc. - so अग्रिम matched ऽ ('v') and प्रश्न
+ // matched ञ ('u'): false positives. Words like फ्रूट are fine: फ्र types Q+z.)
  const altByteCount=()=>page.evaluate(()=>{
-  const glyphs=Tankan.KEY_PROGRESSION.filter(x=>x.skip&&x.alt).map(x=>Tankan.unicodeToKrutiDev(x.h)); // फ्र, ह्र, ँ, फ्, ऊ, ञ, ऽ - kept क्र (Ø, typed dz) is intentional
-  return Tankan.currentLessonText.split(/\s+/).filter(w=>{const s=Tankan.unicodeToKrutiDev(w.replace('।',''));return glyphs.some(g=>s.includes(g));}).length;
+  return Tankan.currentLessonText.split(/\s+/).filter(w=>/[^\x00-\x7F]/.test(Tankan.unicodeToKrutiDev(w.replace('।',''),{noAlt:true}))).length;
  });
  for(const seed of [{unlockedIndex:30,highestUnlocked:30},{unlockedIndex:59,highestUnlocked:59},{unlockedIndex:68,highestUnlocked:69}]){
   await fresh(seed);

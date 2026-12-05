@@ -1658,6 +1658,9 @@ html.focus-mode #panel-practice>.practice-toolbar{position:relative;z-index:1201
         .typing-canvas { position: relative; }
         .canvas-hint { position: absolute; top: 6px; right: 10px; }
         .alphabet-header .btn-modal, .alphabet-header button { min-height: 0 !important; padding: 2px 8px !important; font-size: .66rem !important; }
+        /* phones: the Show-All button keeps one line and the header wraps instead of the button */
+        #toggle-locked-keys-btn { white-space: nowrap; flex-shrink: 0; }
+        @media(max-width:650px){ .alphabet-header { flex-wrap: wrap; row-gap: 4px; } }
         .confidence-hint { flex-wrap: nowrap; }
         .progress-stat { font-size: .66rem; }
         /* On phones the multi-condition unlock status needs its own full-width row */
