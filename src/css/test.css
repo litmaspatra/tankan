@@ -19,7 +19,7 @@
 #panel-test .tst-big b{color:var(--accent);font-weight:600}
 #panel-test .tst-sub{color:var(--text-dim);margin:8px 0}
 #panel-test .tst-note{font-size:.75rem;color:var(--text-faint);margin:4px 0 8px}
-#panel-test .tst-graph{display:flex;flex-direction:column;align-items:center;gap:6px}
+#panel-test .tst-graph{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px}
 #panel-test .tst-graph svg{width:100%;max-width:560px;color:var(--text-dim)}
 #panel-test .tst-graph .lg-tick{font-size:9px;fill:currentColor;opacity:.55}
 #panel-test .tst-leg{display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:center;font-size:.75rem;color:var(--text-dim)}
@@ -46,3 +46,8 @@
 #panel-test .tst-sharebtn.alt{background:transparent;color:var(--accent)}
 #panel-test .tst-sharebtn:hover{filter:brightness(1.1)}
 #panel-test .tst-sharemsg{font-size:.8rem;color:var(--text-dim);min-height:1.1em}
+
+#panel-test .tst-tip{position:absolute;pointer-events:none;background:var(--bg-card,var(--bg));border:1px solid var(--border,rgba(128,128,128,.4));border-radius:6px;padding:6px 9px;font-size:12px;line-height:1.5;white-space:nowrap;z-index:2}
+#panel-test .tst-tip[hidden]{display:none}
+#panel-test .tst-tip b{color:var(--accent)}
+#panel-test .tst-tip i{font-style:normal;opacity:.7}

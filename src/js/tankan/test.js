@@ -287,6 +287,29 @@
     }, true);
 
     /* ---------- results ---------- */
+    let gData = null;
+    /* Hover/touch readout on the results graph: time, wpm, raw. */
+    function wireGraphHover() {
+        const box = document.querySelector('#test-results .tst-graph'), svg = box && box.querySelector('svg'), ov = svg && svg.querySelector('#tg-ov');
+        if (!ov || !gData) return;
+        const { raw, cum, total, L, R, W, B, Tp, top } = gData, h = svg.querySelector('#tg-h'), tip = document.createElement('div');
+        tip.className = 'tst-tip'; tip.hidden = true; box.appendChild(tip);
+        const Y = v => B - v / top * (B - Tp);
+        const move = e => {
+            const r = svg.getBoundingClientRect(), vx = (e.clientX - r.left) / r.width * W;
+            const sec = Math.max(1, Math.min(total, Math.round((vx - L) / (R - L) * (total - 1) + 1))), x = L + (sec - 1) / (total - 1) * (R - L);
+            const l = svg.querySelector('#tg-l'), c = svg.querySelector('#tg-c'), q = svg.querySelector('#tg-r');
+            l.setAttribute('x1', x); l.setAttribute('x2', x); c.setAttribute('cx', x); c.setAttribute('cy', Y(cum[sec - 1])); q.setAttribute('cx', x); q.setAttribute('cy', Y(raw[sec - 1]));
+            h.style.display = '';
+            tip.innerHTML = '<i>' + sec + 's</i><br><b>' + cum[sec - 1].toFixed(1) + '</b> wpm<br>' + raw[sec - 1].toFixed(1) + ' raw';
+            tip.hidden = false;
+            const br = box.getBoundingClientRect(), pxp = r.left - br.left + x / W * r.width, pyp = r.top - br.top + Y(raw[sec - 1]) / (B + 22) * r.height;
+            tip.style.left = (pxp > br.width * 0.7 ? pxp - tip.offsetWidth - 12 : pxp + 12) + 'px';
+            tip.style.top = Math.max(0, pyp - 20) + 'px';
+        };
+        const hide = () => { h.style.display = 'none'; tip.hidden = true; };
+        ov.addEventListener('pointermove', move); ov.addEventListener('pointerdown', move); ov.addEventListener('pointerleave', hide); ov.addEventListener('pointercancel', hide);
+    }
     function graph() {
         const total = Math.max(1, Math.round(elapsed()));
         const W = 540, H = 170, L = 26, R = 520, B = 148, Tp = 16;
@@ -305,6 +328,14 @@
         for (let s = 1; s <= total; s += step) svg += `<text class="lg-tick" x="${X(s)}" y="${B + 14}" text-anchor="middle">${s}s</text>`;
         if (total > 1) svg += `<polyline points="${pl(raw)}" fill="none" stroke="currentColor" opacity=".55" stroke-dasharray="3 3" stroke-width="1"/><polyline points="${pl(cum)}" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round"/>`;
         for (const t of run.errT) { if (t > run.tEnd - run.t0) continue; const x = X(Math.max(1, Math.min(total, t / 1000))); svg += `<path d="M${x - 4} ${Tp - 6}l8 8m0-8l-8 8" stroke="var(--error)" stroke-width="2" fill="none"/>`; }
+        gData = { raw, cum, total, L, R, W, B, Tp, top };
+        if (total > 1) {
+            /* Peak of the raw line: ring plus small label, kept inside the chart. */
+            const pk = Math.max(...raw), pi = raw.indexOf(pk), px = X(pi + 1), py = Y(pk);
+            const ly = py - 8 < 9 ? py + 16 : py - 8, anc = px < L + 24 ? 'start' : px > R - 24 ? 'end' : 'middle';
+            svg += `<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="3.5" fill="var(--bg)" stroke="var(--text)" stroke-width="1.8"/><text x="${px.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="${anc}" style="font-size:10px;font-weight:600;fill:var(--text)">Peak ${Math.round(pk)}</text>`;
+            svg += `<g id="tg-h" style="display:none;pointer-events:none"><line id="tg-l" y1="${Tp - 4}" y2="${B}" stroke="currentColor" opacity=".35"/><circle id="tg-c" r="3" fill="var(--accent)"/><circle id="tg-r" r="3" fill="var(--bg)" stroke="currentColor" stroke-width="1.2"/></g><rect id="tg-ov" x="${L}" y="0" width="${R - L}" height="${B}" fill="transparent" style="touch-action:pan-y"/>`;
+        }
         return svg + '</svg>';
     }
     /* Result card: drawn on a canvas in the user's current theme (accent as the card, background colour as ink). Nothing is uploaded or stored. */
@@ -368,6 +399,7 @@
 <div class="tst-share"><div class="tst-sharebtns"><button type="button" class="tst-sharebtn" id="test-next">Next test</button><button type="button" class="tst-sharebtn alt" id="test-retry">Retry</button></div><img id="test-card-prev" class="tst-cardprev" alt="Result card preview" width="220" height="220"><div class="tst-sharebtns"><button type="button" class="tst-sharebtn" id="test-share">Share</button><button type="button" class="tst-sharebtn alt" id="test-copyimg">Copy image</button><button type="button" class="tst-sharebtn alt" id="test-saveimg">Save</button></div><span class="tst-sharemsg" id="test-share-msg" role="status"></span></div>
 <div class="tst-note">counted in typed keys, not rendered characters: each half letter is one key, spaces excluded</div>
 <div class="tst-graph">${graph()}<div class="tst-leg"><span style="color:var(--accent)">&mdash; wpm</span><span>-- raw</span><span style="color:var(--error)">&times; errors</span><i>Tap Next test for another &middot; results are not saved</i></div></div>${credits}`;
+        wireGraphHover();
         const shareText = `I typed ${wpm.toFixed(1)} WPM with ${acc.toFixed(1)}% accuracy in ${secs}s on Tankan's Hindi typing test (${isInscript() ? 'Inscript' : 'Kruti Dev'}). Try it: https://tankan.in/`;
         const layoutName = isInscript() ? 'Inscript' : 'Kruti Dev';
         const shareMsg = $('test-share-msg');
