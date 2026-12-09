@@ -488,3 +488,22 @@ header { height: 44px; }
     .kbg-key.bump::after { width: 9px; bottom: 4px; }
 }
 h3 { font-size: 1rem; margin-top: 1.4em; }
+
+/* ── Diagrams inside the guides ── */
+.guide-fig { margin: 1.5em 0 1.7em; }
+.guide-fig .fig-scroll { overflow-x: auto; }
+.guide-fig .fig-scroll > svg { display: block; width: 100%; height: auto; }
+.guide-fig figcaption { margin-top: 8px; font-size: .8rem; color: var(--text-dim); text-align: center; }
+.guide-fig .fig-credit { display: block; font-size: .76rem; color: var(--text-dim); line-height: 1.5; }
+.guide-fig .fig-hint { display: none; }
+.guide-fig .fig-light { background: #fff; border-radius: 10px; padding: 10px; }
+.guide-fig.guide-img .fig-light { overflow-x: auto; }
+.guide-fig .fig-light img, .guide-fig .fig-light svg { display: block; width: 100%; height: auto; }
+.guide-fig .fig-credit a { color: inherit; text-decoration: underline; }
+.guide-fig.guide-img { max-width: 640px; margin-left: auto; margin-right: auto; }
+
+@media (max-width: 650px) {
+    .guide-fig .fig-scroll > svg { width: 560px; max-width: none; }
+    .guide-fig.guide-img .fig-light svg { width: 560px; max-width: none; }
+    .guide-fig .fig-hint { display: block; font-size: .72rem; color: var(--text-faint); }
+}
