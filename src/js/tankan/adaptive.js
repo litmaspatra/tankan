@@ -294,11 +294,9 @@
                 ]]).slice(-120);
                 history.times=(history.times||[]).concat(stats.modelTtt).slice(-30);
                 history.timestamps=(history.timestamps||[]).concat(Date.now()).slice(-30);
-                let start=0;
-                for(let i=history.times.length-1;i>0;i--){
-                    if(history.timestamps[i]-history.timestamps[i-1]>3600000 || (history.times[i]>history.times[i-1]&&history.times.length-i+1>=5)){start=i;break;}
-                }
-                history.speeds=history.times.slice(start).map(ms=>12000/ms);
+                // One series rule for both layouts (Kartik 2026-12-09): the estimate
+                // uses only the current day's lessons for this key.
+                history.speeds=currentLessonSpeeds(history);
                 history.best=12000/stats.modelBest;keyLearning[item.k]=history;
             });
         }
@@ -836,9 +834,30 @@
             if(ins){const d=TankanInscript.popupData();return{inscript:true,ks:d.ks,kl:d.kl,goal:d.goal,items:d.items,hi:d.hi,practice:d.practice};}
             return{inscript:false,ks:keyStats,kl:keyLearning,goal:targetSpeedGoal,items:null,hi:highestUnlocked};
         }
+        /* Estimate series, identical for Inscript and Remington Kruti Dev
+           (Kartik 2026-12-09: "it should be same on both... reset every day,
+           not just hour"). Both stores keep one row per lesson as
+           [own WPM, lesson accuracy, clean timings, timestamp, lesson #], so
+           the series is read from those rows: only lessons from the current
+           local day count, and inside a day the series restarts at the last
+           slower lesson once the tail is five points or longer. */
+        function sameLocalDay(ts,ref){
+            const a=new Date(ts),b=new Date(ref);
+            return a.getFullYear()===b.getFullYear()&&a.getMonth()===b.getMonth()&&a.getDate()===b.getDate();
+        }
+        function currentLessonSpeeds(hist){
+            const rows=((hist&&hist.lessons)||[]).map(p=>Array.isArray(p)?{wpm:+p[0],ts:+p[3]}:(p||{}));
+            const now=Date.now();
+            const today=rows.filter(p=>Number.isFinite(p.wpm)&&p.wpm>0&&Number.isFinite(p.ts)&&sameLocalDay(p.ts,now));
+            let start=0;
+            for(let i=today.length-1;i>0;i--){
+                if(today[i].wpm<today[i-1].wpm&&today.length-i+1>=5){start=i;break;}
+            }
+            return today.slice(start).map(p=>p.wpm);
+        }
         function keyLearningRate(keyId){
             const C=kpCtx(),keyLearning=C.kl,targetSpeedGoal=C.goal;
-            const hist=keyLearning[keyId], speeds=(hist&&hist.speeds)||[];
+            const hist=keyLearning[keyId], speeds=currentLessonSpeeds(hist);
             const n=speeds.length;
             const out={speeds,fit:null,degree:0,rate:NaN,certainty:0,remaining:NaN};
             if(n<2)return out;
@@ -913,8 +932,11 @@
             const average=stat.modelTtt>0?(12000/stat.modelTtt).toFixed(1):'-';
             const lr=keyLearningRate(keyId);
             const forecast=lr.certainty>=.5&&lr.remaining>0?`<div class="kp-forecast" title="Estimate from recent average-speed history, not an unlock promise. Accuracy and clean timing requirements still apply.">About ${lr.remaining} lesson${lr.remaining===1?'':'s'} to ${targetSpeedGoal} WPM <span>(estimate)</span></div>`:'';
+            // No estimate yet: say what is missing instead of leaving a blank gap.
+            // remaining===0 means the key is already at the goal speed today, so say nothing.
+            const keyNote=forecast||lr.remaining===0?'':(lr.speeds.length<2?'<div class="kp-forecast kp-note">Practise this key a few more times</div>':'<div class="kp-forecast kp-note">No clear trend yet</div>');
             const phys=C.inscript?(item.sub||''):item.k.toUpperCase(),idx=KP.indexOf(item);
-            pop.innerHTML=`<div class="kp-head"><span class="kp-glyph" id="kp-title">${item.h}</span><span class="kp-sub">Key ${phys} · ${item.finger}</span><button type="button" class="kp-close" aria-label="Close key history">✕</button></div><div class="kp-speeds"><span>Last <b>${last}</b></span><span title="Best recorded own-key lesson pace. Earlier unrecorded lesson speeds may be missing.">Best <b>${best?best.toFixed(1):'-'}</b></span><span title="Weighted average of clean key timing across lessons, converted to WPM.">Average <b>${average}</b></span><span class="kp-sub">WPM</span></div>${forecast}${renderKeyHistory(keyId)}${idx<=highestUnlocked?'<button type="button" class="kp-practice">Practice this key</button>':''}`;
+            pop.innerHTML=`<div class="kp-head"><span class="kp-glyph" id="kp-title">${item.h}</span><span class="kp-sub">Key ${phys} · ${item.finger}</span><button type="button" class="kp-close" aria-label="Close key history">✕</button></div><div class="kp-speeds"><span>Last <b>${last}</b></span><span title="Best recorded own-key lesson pace. Earlier unrecorded lesson speeds may be missing.">Best <b>${best?best.toFixed(1):'-'}</b></span><span title="Weighted average of clean key timing across lessons, converted to WPM.">Average <b>${average}</b></span><span class="kp-sub">WPM</span></div>${forecast}${keyNote}${renderKeyHistory(keyId)}${idx<=highestUnlocked?'<button type="button" class="kp-practice">Practice this key</button>':''}`;
             pop.querySelector('.kp-close').onclick=()=>{hideKeyPopup();if(keyPopupAnchor&&keyPopupAnchor.focus)keyPopupAnchor.focus({preventScroll:true});hideKeyPopup();};
             const practice=pop.querySelector('.kp-practice');
             if(practice)practice.onclick=()=>{
