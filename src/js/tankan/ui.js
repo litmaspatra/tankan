@@ -10,7 +10,9 @@
         document.addEventListener('keydown', (e) => {
             if(e.target.closest&&e.target.closest('#key-popup, [role="button"]'))return;
             const tag = document.activeElement ? document.activeElement.tagName.toLowerCase() : '';
-            if (tag !== 'select' && tag !== 'button' && tag !== 'input' && tag !== 'textarea' && !e.ctrlKey && !e.metaKey) {
+            /* Tab/Shift+Tab and links keep their own focus: stealing it here trapped keyboard users on the footer Guides link. */
+            if (e.key === 'Tab') return;
+            if (tag !== 'select' && tag !== 'button' && tag !== 'a' && tag !== 'input' && tag !== 'textarea' && !e.ctrlKey && !e.metaKey) {
                 el.hiddenInput.focus({preventScroll:true});
             }
         });
@@ -216,6 +218,11 @@
 
                 document.querySelectorAll('.nav-tab[data-target]').forEach(t => t.classList.remove('active'));
                 tab.classList.add('active');
+                /* Keep the address bar in step with the view, so reload and Back land where the user is. */
+                const wantHash = target === 'practice' ? '' : '#' + target;
+                if (['practice', 'profile', 'settings', 'leaderboard'].includes(target) && location.hash !== wantHash && (location.hash || wantHash)) {
+                    history.pushState(null, '', location.pathname + location.search + wantHash);
+                }
 
                 document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
                 const targetPanel = document.getElementById(`panel-${target}`);
@@ -246,6 +253,9 @@
             if (['profile', 'settings', 'leaderboard'].includes(hashPanel)) {
                 const hashTab = document.querySelector(`.nav-tab[data-target="${hashPanel}"]`);
                 if (hashTab) hashTab.click();
+            } else if (!hashPanel) {
+                const pt = document.querySelector('.nav-tab[data-target="practice"]');
+                if (pt && !pt.classList.contains('active')) pt.click();
             }
         };
         openHashPanel();
@@ -283,6 +293,16 @@
         el.wordsSelect.addEventListener('change', ()=>{saveStorage();regenerateLesson();});
         // ---- Lessons panel (keybr-style) ----
         const $id=id=>document.getElementById(id);
+        /* Lesson tabs: Left/Right/Home/End move between tabs, like a standard tab list. */
+        (function(){const list=document.querySelector('.ls-tabs');if(!list)return;
+            list.addEventListener('keydown',e=>{
+                if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;
+                const tabs=[...list.querySelectorAll('.ls-tab')].filter(t=>t.offsetParent!==null);
+                const i=tabs.indexOf(document.activeElement);if(i<0)return;
+                e.preventDefault();
+                const n=e.key==='Home'?0:e.key==='End'?tabs.length-1:(i+(e.key==='ArrowRight'?1:-1)+tabs.length)%tabs.length;
+                tabs[n].click();[120,300].forEach(d=>setTimeout(()=>tabs[n].focus({preventScroll:true}),d));
+            });})();
         const refocus=()=>setTimeout(()=>el.hiddenInput.focus({preventScroll:true}),60);
         const applyOpts=(regen)=>{saveStorage();syncSettingsUI();if(regen)regenerateLesson();};
         document.querySelectorAll('.ls-tab').forEach(t=>t.addEventListener('click',()=>{
