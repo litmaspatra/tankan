@@ -220,7 +220,7 @@
                 tab.classList.add('active');
                 /* Keep the address bar in step with the view, so reload and Back land where the user is. */
                 const wantHash = target === 'practice' ? '' : '#' + target;
-                if (['practice', 'profile', 'settings', 'leaderboard'].includes(target) && location.hash !== wantHash && (location.hash || wantHash)) {
+                if (['practice', 'test', 'profile', 'settings', 'leaderboard'].includes(target) && location.hash !== wantHash && (location.hash || wantHash)) {
                     history.pushState(null, '', location.pathname + location.search + wantHash);
                 }
 
@@ -250,7 +250,7 @@
         // #settings, #leaderboard): open the matching panel directly.
         const openHashPanel = () => {
             const hashPanel = (location.hash || '').slice(1);
-            if (['profile', 'settings', 'leaderboard'].includes(hashPanel)) {
+            if (['test', 'profile', 'settings', 'leaderboard'].includes(hashPanel)) {
                 const hashTab = document.querySelector(`.nav-tab[data-target="${hashPanel}"]`);
                 if (hashTab) hashTab.click();
             } else if (!hashPanel) {
