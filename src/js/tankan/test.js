@@ -360,6 +360,7 @@
         while (x.measureText(d.wpm).width > S - 160 && fs > 200) { fs -= 10; x.font = '800 ' + fs + 'px ' + FAM; }
         x.fillText(d.wpm, 74, 590);
         x.font = '700 70px ' + FAM; x.fillText('words per minute', 80, 700);
+        x.globalAlpha = .85; x.font = '600 38px ' + FAM; x.fillText('avg word length ' + d.avg + ' keys', 80, 748); x.globalAlpha = 1;
         // pills
         x.font = '700 40px ' + FAM; let px = 80;
         for (const t of [d.acc, d.len, d.layout]) {
@@ -405,7 +406,7 @@
         const shareMsg = $('test-share-msg');
         let cardBlob = null;
         const say = m => { shareMsg.textContent = m; clearTimeout(say.t); if (m) say.t = setTimeout(() => { shareMsg.textContent = ''; }, 3000); };
-        const getBlob = async () => cardBlob || (cardBlob = await drawCard({ wpm: wpm.toFixed(1), acc: acc.toFixed(1) + '% accuracy', len: secs + 's', layout: layoutName }));
+        const getBlob = async () => cardBlob || (cardBlob = await drawCard({ wpm: wpm.toFixed(1), acc: acc.toFixed(1) + '% accuracy', len: secs + 's', layout: layoutName, avg: avg.toFixed(1) }));
         /* The preview uses a data URL, not a blob URL: the site's Content-Security-Policy
            img-src allows data: but not blob:, so a blob preview is blocked. */
         const blobToDataURL = b => new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.onerror = rej; fr.readAsDataURL(b); });
