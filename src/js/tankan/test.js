@@ -6,7 +6,27 @@
     const $ = id => document.getElementById(id);
     const panel = $('panel-test');
     if (!panel) return;
-    const PASSAGES = window.TANKAN_TEST_PASSAGES || {};
+    const PASSAGES = Object.assign({}, window.TANKAN_TEST_PASSAGES || {});
+    /* The long paragraph library (data/test-passages-2.js) is fetched the first
+       time the Test tab is opened, so the practice screen never pays for it. */
+    let extraState = 0;                 // 0 not requested, 1 loading, 2 ready
+    let lastText = '';
+    function mergeExtra() {
+        const X = window.TANKAN_TEST_PASSAGES_EXTRA;
+        if (!X) return;
+        for (const b of Object.keys(X)) PASSAGES[b] = (PASSAGES[b] || []).concat(X[b].map(x => typeof x === 'string' ? { t: x } : x));
+        pool = { key: '', list: [] };
+        extraState = 2;
+    }
+    function ensureExtraPassages() {
+        if (extraState) return;
+        extraState = 1;
+        const s = document.createElement('script');
+        s.src = '/data/test-passages-2.js?v=20261212-p1';
+        s.onload = mergeExtra;
+        s.onerror = () => { extraState = 0; };
+        document.head.appendChild(s);
+    }
     const input = $('test-input'), stream = $('test-stream');
     const nodes = [$('test-correct'), $('test-current'), $('test-remaining')];
     const kbBtn = $('tst-kb'), kbDot = $('tst-kbdot'), kbSlot = $('test-kbd-slot');
@@ -451,7 +471,13 @@
 
     /* ---------- settings ---------- */
     function sync() {
-        panel.querySelectorAll('[data-mode]').forEach(b => b.classList.toggle('on', +b.dataset.mode === T.mode));
+        /* Fetch the long paragraph library the first time the Test tab is opened. */
+    if ('IntersectionObserver' in window) {
+        const io = new IntersectionObserver(es => { for (const e of es) if (e.isIntersecting) { ensureExtraPassages(); io.disconnect(); } });
+        io.observe(panel);
+    } else ensureExtraPassages();
+
+    panel.querySelectorAll('[data-mode]').forEach(b => b.classList.toggle('on', +b.dataset.mode === T.mode));
         panel.querySelectorAll('[data-band]').forEach(b => b.classList.toggle('on', +b.dataset.band === T.band));
         const ins = isInscript();
         kbBtn.hidden = ins; kbDot.hidden = ins;
