@@ -22,7 +22,7 @@
         if (extraState) return;
         extraState = 1;
         const s = document.createElement('script');
-        s.src = '/data/test-passages-2.js?v=20261212-p1';
+        s.src = '/data/test-passages-2.js?v=20261214-credit1';
         s.onload = mergeExtra;
         s.onerror = () => { extraState = 0; };
         document.head.appendChild(s);
@@ -400,7 +400,7 @@
         const used = [];
         for (const sg of run.used) {
             if (!sg.typed) continue;
-            if (!sg.p.parts) { if (sg.p.u) used.push({ p: sg.p }); continue; }
+            if (!sg.p.parts) { const id = sg.p.u || sg.p.p; if (id && !used.some(x => (x.p.u || x.p.p) === id)) used.push({ p: sg.p }); continue; }
             let off = 0;
             for (const part of sg.p.parts) {
                 if (off < sg.pos && part.u && !used.some(x => x.p.u === part.u)) used.push({ p: part });
@@ -411,6 +411,7 @@
         if (used.length) {
             credits = '<div class="tst-credits"><h4>Passages in this test</h4><ul>' + used.map(s => {
                 const p = s.p;
+                if (!/^https?:/.test(p.u || '')) return `<li>${esc(p.p)} &middot; original essay written for टंकण</li>`;
                 return `<li><a href="${esc(p.u)}" target="_blank" rel="noopener">${esc(p.p)}</a>, ${esc(p.a)} (public domain) &middot; adapted<br><span>Transcription: CC BY-SA 4.0 (Hindi Wikisource)</span></li>`;
             }).join('') + '</ul><div class="tst-foot">Passages are from public-domain works as transcribed on Hindi Wikisource, whose editor contributions are CC BY-SA 4.0. "Adapted" means brackets, invisible characters and dashes were tidied.</div></div>';
         }
