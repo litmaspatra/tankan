@@ -131,8 +131,12 @@
                     ks.targetLessons = (ks.targetLessons || 0) + 1;
                     const state = currentUnlockState();
                     if (state.ready) pendingUnlockIndex = unlockedIndex;
+                    // Both speeds must reach the goal (Kartik 2026-12-17): the key
+                    // itself, and the whole lesson. A fast key inside a slow lesson
+                    // no longer unlocks.
+                    const lessonWpm = lessonSpeedWpm();
                     const cleared = !reviewMode && textSource==='words' && unlockedIndex === highestUnlocked && pendingUnlockIndex === unlockedIndex &&
-                        sessionCorrect/Math.max(1,sessionCorrect+sessionErrors)>=.95 && unlockedIndex < KEY_PROGRESSION.length - 1;
+                        sessionCorrect/Math.max(1,sessionCorrect+sessionErrors)>=.95 && lessonWpm >= targetSpeedGoal && unlockedIndex < KEY_PROGRESSION.length - 1;
                     if (cleared) {
                         unlockedIndex=advancePastSkipped(unlockedIndex+1);
                         highestUnlocked=Math.max(highestUnlocked,unlockedIndex);
@@ -151,7 +155,7 @@
                     // the metrics and history, and a freshly generated lesson
                     // REPLACES the text instantly - a separate lesson, not appended
                     // text, and no Enter/Continue/toast.
-                    const guidance=textSource!=='words'?'':cleared?'Key cleared. Next: '+KEY_PROGRESSION[unlockedIndex].h:state.ready?'Ready. Continue to practice.':!state.recentAccuracy?'Reach 95% accuracy in a completed lesson.':state.samples<10?'Need 10 clean target timings.':!state.starterReady?'Calibrate each starter key at goal speed.':'Best target speed is below your '+targetSpeedGoal+' WPM goal.';
+                    const guidance=textSource!=='words'?'':cleared?'Key cleared. Next: '+KEY_PROGRESSION[unlockedIndex].h:state.ready?(lessonWpm<targetSpeedGoal?`Key at goal, lesson ${lessonWpm.toFixed(1)} WPM - reach ${targetSpeedGoal} WPM in a lesson to unlock.`:'Ready. Continue to practice.'):!state.recentAccuracy?'Reach 95% accuracy in a completed lesson.':state.samples<10?'Need 10 clean target timings.':!state.starterReady?'Calibrate each starter key at goal speed.':'Best target speed is below your '+targetSpeedGoal+' WPM goal.';
                     if(textSource==='words')flashPracticeEvent([guidance,...pendingLessonEvents].filter(Boolean).join(' · '));
                     pendingLessonEvents=[];
                     regenerateLesson();
