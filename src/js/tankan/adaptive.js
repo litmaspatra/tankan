@@ -129,7 +129,7 @@
             // Queue only. Never replace the lesson while it is being typed.
             if (!reviewMode && textSource==='words' && unlockState.ready && unlockedIndex < KEY_PROGRESSION.length - 1) {
                 pendingUnlockIndex = unlockedIndex;
-                el.leadSamplesStatus.textContent += ' - goal reached; finish the lesson';
+                el.leadSamplesStatus.textContent += ' - key at goal; the lesson must also average '+targetSpeedGoal+' WPM';
             }
 
             el.metricUnlocked.textContent = KEY_PROGRESSION.filter((it,i)=>i<=highestUnlocked&&!it.skip).length;
@@ -300,6 +300,14 @@
                 history.best=12000/stats.modelBest;keyLearning[item.k]=history;
             });
         }
+        // Lesson speed in WPM, measured the same way the finished lesson is
+        // recorded (correct units / 5 / active minutes). One definition, used
+        // both for the lesson record and for the unlock gate.
+        function lessonSpeedWpm() {
+            const elapsedMs = sessionStartTime ? Math.max(1, lessonElapsed()) : 0;
+            const elapsed = Math.max(.001, elapsedMs / 60000);
+            return elapsed > 0 ? (sessionCorrect / elapsed) / 5 : 0;
+        }
         function recordCompletedLesson() {
             commitKeyMeasurements();
             // Per-word clean timings for the official-mode slow-words drill:
@@ -323,12 +331,13 @@
             const elapsed=Math.max(.001,elapsedMs/60000);
             const acc=sessionCorrect/Math.max(1,sessionCorrect+sessionErrors)*100;
             const cpm=elapsed>0?sessionCorrect/elapsed:0;
+            const lessonWpm=lessonSpeedWpm();
             const complexity=new Set(measurementEvents.map(e=>e.key)).size;
             const score=complexity?Math.round(cpm*complexity/(sessionErrors+1)*(sessionCorrect/50)):0;
             const words=currentLessonText.trim().split(/\s+/).length;
             const prevBestWpm=bestLessonWpm, prevBestScore=bestScore;
             // keybr Result analog: one durable record per completed lesson.
-            const completedResult={wpm:cpm/5,acc,chars:sessionCorrect,errors:sessionErrors,seconds:elapsedMs/1000,keys:highestUnlocked+1,score,wordsPerMinute:elapsed?words/elapsed:0,ts:Date.now(),model:3,distinctKeys:complexity,communityId:crypto.randomUUID()};
+            const completedResult={wpm:lessonWpm,acc,chars:sessionCorrect,errors:sessionErrors,seconds:elapsedMs/1000,keys:highestUnlocked+1,score,wordsPerMinute:elapsed?words/elapsed:0,ts:Date.now(),model:3,distinctKeys:complexity,communityId:crypto.randomUUID()};
             lessonHistory.push(completedResult);
             window.dispatchEvent(new CustomEvent('tankan-lesson-completed',{detail:completedResult}));
             lessonHistory=lessonHistory.slice(-400);
