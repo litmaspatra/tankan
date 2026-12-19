@@ -2272,3 +2272,18 @@ html[data-layout="inscript"]:not([data-ins-ready]) body{visibility:hidden}
   .stat-card .s-label{font-size:.66rem;letter-spacing:.06em;line-height:1.5}
   .stat-card .s-unit{font-size:.72rem}
 }
+
+/* Test leaderboard: a plain list, not a card - it should read as part of the
+   Test page, the way the stats line does. No border, no panel, no header row. */
+.tst-board{margin:12px auto 0;max-width:430px;padding:0 12px;font-family:'JetBrains Mono',monospace}
+.tst-board-head{margin:0;text-align:center;font-size:.72rem;letter-spacing:.02em;color:var(--text-faint)}
+.tst-board-list{list-style:none;margin:2px 0 0;padding:0}
+.tst-board-list li{display:grid;grid-template-columns:1.3em minmax(0,1fr) 5.5em 3.6em 4em;align-items:baseline;column-gap:8px;font-size:.82rem;line-height:1.5;color:var(--text-dim)}
+.tst-board-list .tb-r{text-align:right;color:var(--text-faint);font-variant-numeric:tabular-nums}
+.tst-board-list .tb-n{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text)}
+.tst-board-list .tb-w,.tst-board-list .tb-a{text-align:right;font-variant-numeric:tabular-nums}
+.tst-board-list .tb-w,.tst-board-list .tb-a,.tst-board-list .tb-l,.tst-board-list .tb-r{white-space:nowrap}
+.tst-board-list .tb-l{text-align:left;font-variant-numeric:tabular-nums}
+.tst-board-list .tb-w{color:var(--text)}
+.tst-board-list .tb-a,.tst-board-list .tb-l{color:var(--text-faint)}
+@media(max-width:600px){.tst-board{max-width:none}.tst-board-list li{font-size:.78rem;column-gap:6px;grid-template-columns:1.2em minmax(0,1fr) 5.2em 3.5em 3.9em}}
