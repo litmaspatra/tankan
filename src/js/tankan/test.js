@@ -199,7 +199,7 @@
         clearInterval(tick); tick = null;
         $('test-results').hidden = true; $('test-play').hidden = false;
         const first = prevFirst || (T.mode ? timedPassage() : nextPassage());
-        run = { state: 'idle', seg: makeSeg(first), used: [], correct: 0, errors: 0, keys: 0, words: 0, keyDepress: 0, ev: [], errT: [], t0: 0, tEnd: 0, curWord: false };
+        run = { state: 'idle', seg: makeSeg(first), used: [], correct: 0, errors: 0, keys: 0, words: 0, keyDepress: 0, ev: [], errT: [], t0: 0, tEnd: 0, curWord: false, distinct: new Set() };
         run.used.push(run.seg);
         stream.scrollTop = 0;
         render(false); updateStats();
@@ -221,6 +221,7 @@
         clearInterval(tick); tick = null;
         updateStats();
         showResults();
+        shareTest();
     }
 
     /* ---------- input ---------- */
@@ -232,7 +233,7 @@
             const u = s.units[s.pos + i];
             run.correct++;
             if (u === ' ') { if (run.curWord) run.words++; run.curWord = false; }
-            else if (!s.punct.has(u)) { run.keys++; run.curWord = true; if (SHIFTED.test(u) && !isInscript()) run.keyDepress++; }
+            else if (!s.punct.has(u)) { run.keys++; run.curWord = true; run.distinct.add(u); if (SHIFTED.test(u) && !isInscript()) run.keyDepress++; }
         }
         run.keyDepress += matched + (isInscript() && shifted ? 1 : 0);
         run.ev.push([Date.now() - run.t0, matched]);
@@ -421,7 +422,7 @@
 <div class="tst-sub">avg word length ${avg.toFixed(1)} keys &middot; ${run.keyDepress} key depressions</div>
 <div class="tst-share"><div class="tst-sharebtns"><button type="button" class="tst-sharebtn" id="test-next">Next test</button><button type="button" class="tst-sharebtn alt" id="test-retry">Retry</button></div><img id="test-card-prev" class="tst-cardprev" alt="Result card preview" width="220" height="220"><div class="tst-sharebtns"><button type="button" class="tst-sharebtn" id="test-share">Share</button><button type="button" class="tst-sharebtn alt" id="test-copyimg">Copy image</button><button type="button" class="tst-sharebtn alt" id="test-saveimg">Save</button></div><span class="tst-sharemsg" id="test-share-msg" role="status"></span></div>
 <div class="tst-note">counted in typed keys, not rendered characters: each half letter is one key, spaces excluded</div>
-<div class="tst-graph">${graph()}<div class="tst-leg"><span style="color:var(--accent)">&mdash; wpm</span><span>-- raw</span><span style="color:var(--error)">&times; errors</span><i>Tap Next test for another &middot; results are not saved</i></div></div>${credits}`;
+<div class="tst-graph">${graph()}<div class="tst-leg"><span style="color:var(--accent)">&mdash; wpm</span><span>-- raw</span><span style="color:var(--error)">&times; errors</span><i>Tap Next test for another &middot; saved for signed-in members</i></div></div>${credits}`;
         wireGraphHover();
         const shareText = `I typed ${wpm.toFixed(1)} WPM with ${acc.toFixed(1)}% accuracy in ${secs}s on Tankan's Hindi typing test (${isInscript() ? 'Inscript' : 'Kruti Dev'}). Try it: https://tankan.in/`;
         const layoutName = isInscript() ? 'Inscript' : 'Kruti Dev';
@@ -471,6 +472,50 @@
         input.focus({ preventScroll: true });
     }
 
+    /* ---------- test leaderboard ----------
+       Same board as Practice, but only timed 5 and 10 minute tests count: a
+       full-paragraph run's length depends on the passage, so its speed is not
+       comparable. Nothing is sent unless the visitor is signed in and joined;
+       the sync call lives in community.js and is a no-op for everyone else. */
+    async function loadBoard() {
+        const box = $('test-board'), list = $('test-board-rows');
+        if (!box || !list) return;
+        try {
+            const r = await fetch('/api/community?view=rankings&kind=test', { cache: 'no-store' });
+            if (!r.ok) throw new Error('unavailable');
+            const data = await r.json();
+            const rows = Array.isArray(data.rows) ? data.rows : [];
+            list.replaceChildren();
+            rows.forEach((row, i) => {
+                const li = document.createElement('li');
+                const mk = (cls, text) => { const sp = document.createElement('span'); sp.className = cls; sp.textContent = text; return sp; };
+                li.append(mk('tb-r', String(i + 1)), mk('tb-n', String(row.displayName || '')),
+                    mk('tb-w', Number(row.wpm || 0).toFixed(1) + ' wpm'),
+                    mk('tb-a', Number(row.accuracy || 0).toFixed(1) + '%'),
+                    mk('tb-l', row.duration >= 600 ? '10 min' : '5 min'));
+                list.append(li);
+            });
+            box.hidden = !rows.length;
+        } catch { box.hidden = true; }
+    }
+    async function shareTest() {
+        if (!(T.mode === 300 || T.mode === 600)) return;
+        const share = window.tankanShareTest;
+        if (typeof share !== 'function') return;
+        const secs = Math.max(0.001, elapsed()), chars = run.correct, errors = run.errors;
+        const acc = chars + errors ? chars / (chars + errors) * 100 : 100;
+        if (acc < 95 || chars < 50 || run.distinct.size < 10) return;
+        const cpm = chars / Math.max(0.001, secs / 60), wpm = cpm / 5;
+        const score = Math.round(cpm * run.distinct.size / (errors + 1) * (chars / 50));
+        const ts = Date.now();
+        try {
+            const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode([ts, chars, errors, Math.round(secs * 100), score].join(':')));
+            const id = Array.from(new Uint8Array(digest), v => v.toString(16).padStart(2, '0')).join('');
+            await share({ id, wpm, acc, chars, errors, seconds: secs, distinctKeys: run.distinct.size, ts, score, kind: 'test', duration: T.mode });
+            loadBoard();
+        } catch { /* signed out, or the community API is off: the test itself is unaffected */ }
+    }
+
     /* ---------- settings ---------- */
     function sync() {
         /* Fetch the long paragraph library the first time the Test tab is opened. */
@@ -506,7 +551,7 @@
 
     document.querySelectorAll('.nav-tab[data-target]').forEach(tab => tab.addEventListener('click', () => {
         if (tab.dataset.target === 'test') {
-            sync(); newTest(); placeKeyboard();
+            sync(); newTest(); placeKeyboard(); loadBoard();
             setTimeout(() => input.focus({ preventScroll: true }), 60);
         } else {
             clearInterval(tick); tick = null; run = null;
@@ -514,4 +559,5 @@
         }
     }));
     sync();
+    if (panel.classList.contains('active')) loadBoard();
 })();
