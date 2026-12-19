@@ -198,6 +198,9 @@
         const prevFirst = again === true && run && run.used[0] ? run.used[0].p : null;
         clearInterval(tick); tick = null;
         $('test-results').hidden = true; $('test-play').hidden = false;
+        /* Idle: the board belongs under the stats line, above the results. */
+        const boardIdle = $('test-board'), resIdle = $('test-results');
+        if (boardIdle && resIdle.nextElementSibling === boardIdle) resIdle.before(boardIdle);
         const first = prevFirst || (T.mode ? timedPassage() : nextPassage());
         run = { state: 'idle', seg: makeSeg(first), used: [], correct: 0, errors: 0, keys: 0, words: 0, keyDepress: 0, ev: [], errT: [], t0: 0, tEnd: 0, curWord: false, distinct: new Set() };
         run.used.push(run.seg);
@@ -469,6 +472,10 @@
             refocus();
         });
         $('test-play').hidden = true; r.hidden = false;
+        /* Results: the score he just earned outranks the board, so the board
+           moves below the result block until the next test starts. */
+        const board = $('test-board');
+        if (board && r.nextElementSibling !== board) r.after(board);
         input.focus({ preventScroll: true });
     }
 
