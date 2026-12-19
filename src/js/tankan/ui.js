@@ -362,9 +362,15 @@
         // the visible choppiness on exit.
         let focusMode=false,focusRect=null,focusPlaceholder=null,focusTarget='practice';
         const FOCUS_TOP=54,FOCUS_SIDE=12,FOCUS_BOTTOM=12;
-        const focusTargetRect=()=>{
+        // Test focus sits the typing block in the middle of the screen instead
+        // of hugging the top (Kartik 2026-12-19): the same clear band above and
+        // below, about 190px each on a desktop, so the block reads as centred.
+        // A short window shrinks the band rather than pushing text off screen.
+        const focusTargetRect=(which)=>{
             const w=window.innerWidth,width=Math.min(Math.max(280,w-2*FOCUS_SIDE),920); // comfortable reading width on desktop
-            return {top:FOCUS_TOP,left:Math.round((w-width)/2),width,height:Math.max(160,window.innerHeight-FOCUS_TOP-FOCUS_BOTTOM)};
+            const pad=which==='test'?Math.min(190,Math.max(60,Math.round((window.innerHeight-320)/2))):FOCUS_TOP;
+            const bottom=which==='test'?pad:FOCUS_BOTTOM;
+            return {top:pad,left:Math.round((w-width)/2),width,height:Math.max(160,window.innerHeight-pad-bottom)};
         };
         const applyCanvasRect=(cv,r)=>{cv.style.top=r.top+'px';cv.style.left=r.left+'px';cv.style.width=r.width+'px';cv.style.height=r.height+'px';};
         // Shared by Practice and Test: the target picks which canvas glides to
@@ -389,7 +395,7 @@
                 document.documentElement.classList.add('focus-mode');
                 document.documentElement.classList.toggle('focus-test',isTest);
                 if(b){b.textContent='\u2715';b.title='Exit focus mode (Esc)';}
-                requestAnimationFrame(()=>requestAnimationFrame(()=>{if(focusMode)applyCanvasRect(cv,focusTargetRect());}));
+                requestAnimationFrame(()=>requestAnimationFrame(()=>{if(focusMode)applyCanvasRect(cv,focusTargetRect(focusTarget));}));
                 // Real fullscreen, not only an in-page overlay (Kartik
                 // 2026-11-20). The click on the toggle is the user gesture;
                 // a denial (or file://) just leaves the overlay mode.
@@ -424,7 +430,7 @@
         // Esc inside native fullscreen is consumed by the browser: it exits
         // fullscreen without a keydown. Sync the overlay state back off.
         document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&focusMode)setFocusMode(false);});
-        window.addEventListener('resize',()=>{if(focusMode)applyCanvasRect($id('typing-canvas'),focusTargetRect());});
+        window.addEventListener('resize',()=>{if(focusMode)applyCanvasRect($id(focusTarget==='test'?'test-canvas':'typing-canvas'),focusTargetRect(focusTarget));});
         document.querySelectorAll('input[name=snd]').forEach(r=>r.onchange=()=>{if(r.value==='none'){soundEnabled=false;}else{opts.soundMode=r.value;soundEnabled=true;}updateSoundUI();applyOpts(false);saveStorage();sound.click();});
         $id('opt-volume').oninput=e=>{opts.volume=parseInt(e.target.value,10);$id('opt-volume-val').textContent=opts.volume+'%';};
         $id('opt-volume').onchange=()=>{saveStorage();sound.click();};
