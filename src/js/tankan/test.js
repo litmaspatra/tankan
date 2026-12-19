@@ -487,7 +487,7 @@
     /* Dark until the community table has its kind column: this flag is flipped
        in the same push that runs the migration. While it is false the block is
        never rendered and a finished test sends nothing. */
-    const BOARD_LIVE = false;
+    const BOARD_LIVE = true;
     /* While the board is dark the page keeps telling the truth: nothing is
        saved. Flipping the flag above switches both lines in one go. */
     if (BOARD_LIVE) {
