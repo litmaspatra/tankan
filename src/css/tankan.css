@@ -2287,3 +2287,12 @@ html[data-layout="inscript"]:not([data-ins-ready]) body{visibility:hidden}
 .tst-board-list .tb-w{color:var(--text)}
 .tst-board-list .tb-a,.tst-board-list .tb-l{color:var(--text-faint)}
 @media(max-width:600px){.tst-board{max-width:none}.tst-board-list li{font-size:.78rem;column-gap:6px;grid-template-columns:1.2em minmax(0,1fr) 5.2em 3.5em 3.9em}}
+
+/* The Test page sits in the middle of the screen instead of hanging from the
+   top. main is already a flex column that fills the viewport, so the panel
+   stretches to that height and the content wrapper centres itself with auto
+   block margins. Auto margins resolve to zero when the content is taller than
+   the window, so a long test or the results panel starts at the top and
+   scrolls normally instead of being clipped above the fold. */
+#panel-test.panel.active{flex:1 1 auto}
+#panel-test .tst-body{display:flex;flex-direction:column;gap:16px;margin-block:auto;width:100%}
