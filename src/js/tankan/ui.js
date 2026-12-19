@@ -361,16 +361,15 @@
         // fixed on entry or snaps back into the flow on exit - that snap was
         // the visible choppiness on exit.
         let focusMode=false,focusRect=null,focusPlaceholder=null,focusTarget='practice';
-        const FOCUS_TOP=54,FOCUS_SIDE=12,FOCUS_BOTTOM=12;
+        const FOCUS_SIDE=12;
         // Test focus sits the typing block in the middle of the screen instead
         // of hugging the top (Kartik 2026-12-19): the same clear band above and
         // below, about 190px each on a desktop, so the block reads as centred.
         // A short window shrinks the band rather than pushing text off screen.
         const focusTargetRect=(which)=>{
             const w=window.innerWidth,width=Math.min(Math.max(280,w-2*FOCUS_SIDE),920); // comfortable reading width on desktop
-            const pad=which==='test'?Math.min(190,Math.max(60,Math.round((window.innerHeight-320)/2))):FOCUS_TOP;
-            const bottom=which==='test'?pad:FOCUS_BOTTOM;
-            return {top:pad,left:Math.round((w-width)/2),width,height:Math.max(160,window.innerHeight-pad-bottom)};
+            const pad=Math.min(190,Math.max(60,Math.round((window.innerHeight-320)/2)));
+            return {top:pad,left:Math.round((w-width)/2),width,height:Math.max(160,window.innerHeight-2*pad)};
         };
         const applyCanvasRect=(cv,r)=>{cv.style.top=r.top+'px';cv.style.left=r.left+'px';cv.style.width=r.width+'px';cv.style.height=r.height+'px';};
         // Shared by Practice and Test: the target picks which canvas glides to
