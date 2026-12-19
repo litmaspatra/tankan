@@ -360,16 +360,23 @@
         // so nothing below it (keyboard, stats) shifts when the canvas goes
         // fixed on entry or snaps back into the flow on exit - that snap was
         // the visible choppiness on exit.
-        let focusMode=false,focusRect=null,focusPlaceholder=null;
+        let focusMode=false,focusRect=null,focusPlaceholder=null,focusTarget='practice';
         const FOCUS_TOP=54,FOCUS_SIDE=12,FOCUS_BOTTOM=12;
         const focusTargetRect=()=>{
             const w=window.innerWidth,width=Math.min(Math.max(280,w-2*FOCUS_SIDE),920); // comfortable reading width on desktop
             return {top:FOCUS_TOP,left:Math.round((w-width)/2),width,height:Math.max(160,window.innerHeight-FOCUS_TOP-FOCUS_BOTTOM)};
         };
         const applyCanvasRect=(cv,r)=>{cv.style.top=r.top+'px';cv.style.left=r.left+'px';cv.style.width=r.width+'px';cv.style.height=r.height+'px';};
-        const setFocusMode=on=>{
-            const cv=$id('typing-canvas'),b=$id('focus-toggle');
+        // Shared by Practice and Test: the target picks which canvas glides to
+        // the full screen area. Test uses its own button and its own chrome to
+        // hide, so the two never fight over the same element (Kartik 2026-12-19).
+        const setFocusMode=(on,target)=>{
+            const which=target||(on?'practice':focusTarget);
+            const isTest=which==='test';
+            const cv=$id(isTest?'test-canvas':'typing-canvas'),b=$id(isTest?'test-focus-toggle':'focus-toggle');
+            if(!cv)return;
             if(on){
+                focusTarget=which;
                 focusMode=true;
                 const r=cv.getBoundingClientRect(),cs=getComputedStyle(cv);
                 focusRect={top:r.top,left:r.left,width:r.width,height:r.height};
@@ -380,7 +387,8 @@
                 applyCanvasRect(cv,focusRect);
                 cv.classList.add('focus-canvas');
                 document.documentElement.classList.add('focus-mode');
-                b.textContent='\u2715';b.title='Exit focus mode (Esc)';
+                document.documentElement.classList.toggle('focus-test',isTest);
+                if(b){b.textContent='\u2715';b.title='Exit focus mode (Esc)';}
                 requestAnimationFrame(()=>requestAnimationFrame(()=>{if(focusMode)applyCanvasRect(cv,focusTargetRect());}));
                 // Real fullscreen, not only an in-page overlay (Kartik
                 // 2026-11-20). The click on the toggle is the user gesture;
@@ -390,7 +398,8 @@
                 focusMode=false;
                 if(document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen().catch(()=>{});
                 document.documentElement.classList.remove('focus-mode');
-                b.textContent='\u26F6';b.title='Focus mode: show only the typing text';
+                document.documentElement.classList.remove('focus-test');
+                if(b){b.textContent='\u26F6';b.title=isTest?'Focus mode: show only the test text':'Focus mode: show only the typing text';}
                 // Glide back to the placeholder's live rect (it tracks the
                 // layout even after a resize), then land in the flow.
                 const target=focusPlaceholder?(()=>{const r=focusPlaceholder.getBoundingClientRect();return {top:r.top,left:r.left,width:r.width,height:r.height};})():focusRect;
@@ -405,9 +414,12 @@
                     cv.style.position='';cv.style.top='';cv.style.left='';cv.style.width='';cv.style.height='';cv.style.margin='';cv.style.zIndex='';
                 },420);
             }
-            el.hiddenInput.focus({preventScroll:true});
+            const back=isTest?$id('test-input'):el.hiddenInput;
+            if(back)back.focus({preventScroll:true});
         };
-        $id('focus-toggle').addEventListener('click',()=>setFocusMode(!focusMode));
+        $id('focus-toggle').addEventListener('click',()=>setFocusMode(!focusMode,'practice'));
+        const testFocusBtn=$id('test-focus-toggle');
+        if(testFocusBtn)testFocusBtn.addEventListener('click',()=>setFocusMode(!focusMode,'test'));
         document.addEventListener('keydown',e=>{if(e.key==='Escape'&&focusMode){e.preventDefault();setFocusMode(false);}});
         // Esc inside native fullscreen is consumed by the browser: it exits
         // fullscreen without a keydown. Sync the overlay state back off.
