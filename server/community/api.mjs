@@ -12,25 +12,20 @@ export async function handle(request,env,{auth=authenticate,now=Date.now()}={}){
   if(request.method==='GET'){
    const view=url.searchParams.get('view')||'rankings';
    if(view==='rankings'){
-    // kind=test is the Test tab's board. It shares the table and the daily rule
-    // with Practice; only timed 5 and 10 minute runs qualify, because a
-    // full-paragraph run's length depends on the passage.
-    const kind=url.searchParams.get('kind')==='test'?'test':'practice';
     // Daily board: each person's best qualifying lesson of the day, ranked by
     // speed (WPM), ties broken by accuracy and then by who got there first.
     // The day boundary is fixed to India time (UTC+5:30, no DST) - the
     // players are Hindi typists, mostly in India.
     const istStart=Math.floor((now+19800000)/86400000)*86400000-19800000;
-    const filter=kind==='test'?"AND l.kind='test' AND l.duration IN (300,600)":"AND l.kind='practice'";
-    const result=await db.prepare("SELECT display_name,public_id,wpm,accuracy,keys_used,duration FROM (SELECT a.display_name AS display_name,a.public_id AS public_id,l.wpm AS wpm,l.accuracy AS accuracy,l.distinct_keys AS keys_used,l.duration AS duration,l.completed_at AS completed_at,ROW_NUMBER() OVER (PARTITION BY l.uid ORDER BY l.wpm DESC,l.accuracy DESC,l.completed_at DESC) AS rn FROM community_lessons l JOIN community_accounts a ON a.uid=l.uid WHERE a.joined=1 AND l.review_status='accepted' AND l.accuracy>=95 AND l.completed_at>=? "+filter+") WHERE rn=1 ORDER BY wpm DESC,accuracy DESC,completed_at ASC,public_id ASC LIMIT 20").bind(istStart).all();
-    return json({day:'Asia/Kolkata',kind,maxEntries:20,rows:result.results.map(row=>({displayName:row.display_name,id:row.public_id,wpm:row.wpm,accuracy:row.accuracy,keysUsed:row.keys_used,duration:row.duration}))});
+    const result=await db.prepare("SELECT display_name,public_id,wpm,accuracy,keys_used FROM (SELECT a.display_name AS display_name,a.public_id AS public_id,l.wpm AS wpm,l.accuracy AS accuracy,l.distinct_keys AS keys_used,l.completed_at AS completed_at,ROW_NUMBER() OVER (PARTITION BY l.uid ORDER BY l.wpm DESC,l.accuracy DESC,l.completed_at DESC) AS rn FROM community_lessons l JOIN community_accounts a ON a.uid=l.uid WHERE a.joined=1 AND l.review_status='accepted' AND l.accuracy>=95 AND l.completed_at>=?) WHERE rn=1 ORDER BY wpm DESC,accuracy DESC,completed_at ASC,public_id ASC LIMIT 20").bind(istStart).all();
+    return json({day:'Asia/Kolkata',maxEntries:20,rows:result.results.map(row=>({displayName:row.display_name,id:row.public_id,wpm:row.wpm,accuracy:row.accuracy,keysUsed:row.keys_used}))});
    }
    if(view==='profile'){
     const id=url.searchParams.get('id');if(!/^[a-f0-9]{32}$/.test(id||''))return json({error:'Public profile not found.'},404);
     const account=await db.prepare('SELECT uid,display_name FROM community_accounts WHERE public_id=? AND joined=1').bind(id).first();
     if(!account)return json({error:'Public profile not found.'},404);
-    const best=await db.prepare("SELECT wpm,accuracy,distinct_keys FROM community_lessons WHERE uid=? AND completed_at>=? AND kind='practice' AND review_status='accepted' AND accuracy>=95 ORDER BY wpm DESC,accuracy DESC,completed_at DESC LIMIT 1").bind(account.uid,cutoff).first();
-    const count=await db.prepare("SELECT COUNT(*) AS n FROM community_lessons WHERE uid=? AND completed_at>=? AND kind='practice' AND review_status='accepted' AND accuracy>=95").bind(account.uid,cutoff).first();
+    const best=await db.prepare("SELECT wpm,accuracy,distinct_keys FROM community_lessons WHERE uid=? AND completed_at>=? AND review_status='accepted' AND accuracy>=95 ORDER BY wpm DESC,accuracy DESC,completed_at DESC LIMIT 1").bind(account.uid,cutoff).first();
+    const count=await db.prepare("SELECT COUNT(*) AS n FROM community_lessons WHERE uid=? AND completed_at>=? AND review_status='accepted' AND accuracy>=95").bind(account.uid,cutoff).first();
     return json({displayName:account.display_name,best:fields(best),sharedLessons:count.n});
    }
    if(view==='me'){
@@ -73,15 +68,12 @@ export async function handle(request,env,{auth=authenticate,now=Date.now()}={}){
    // A qualifying lesson meets the app's own clean-lesson standard: 95%+
    // accuracy, at least 50 correct input units and 10 different keys.
    if(lesson.ts<cutoff||lesson.acc<95||lesson.chars<50||lesson.distinctKeys<10){ineligible++;continue;}
-   // The Test board ranks timed runs only; anything else would compare a
-   // passage's length against the clock.
-   if(lesson.kind==='test'&&(lesson.duration!==300&&lesson.duration!==600)){ineligible++;continue;}
    const existing=await db.prepare('SELECT lesson_id FROM community_lessons WHERE uid=? AND lesson_id=?').bind(uid,lesson.id).first();
    if(!existing&&!lessons.some(l=>l.id===lesson.id))lessons.push(lesson);
   }
   const statements=[];
   for(const lesson of lessons){
-   statements.push(db.prepare("INSERT OR IGNORE INTO community_lessons(uid,lesson_id,received_at,completed_at,score,wpm,accuracy,chars,distinct_keys,kind,duration,review_status,review_reason) VALUES(?,?,?,?,?,?,?,?,?,?,?,'accepted',NULL)").bind(uid,lesson.id,now,Math.min(now,lesson.ts),lesson.score,lesson.wpm,lesson.acc,lesson.chars,lesson.distinctKeys,lesson.kind||'practice',lesson.duration||0));
+   statements.push(db.prepare("INSERT OR IGNORE INTO community_lessons(uid,lesson_id,received_at,completed_at,score,wpm,accuracy,chars,distinct_keys,review_status,review_reason) VALUES(?,?,?,?,?,?,?,?,?,'accepted',NULL)").bind(uid,lesson.id,now,Math.min(now,lesson.ts),lesson.score,lesson.wpm,lesson.acc,lesson.chars,lesson.distinctKeys));
   }
   // Active users have expired private summaries cleaned up. Rankings
   // are filtered on every read, so expiry needs no external paid scheduler.

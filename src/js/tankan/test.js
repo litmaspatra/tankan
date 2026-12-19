@@ -425,7 +425,7 @@
 <div class="tst-sub">avg word length ${avg.toFixed(1)} keys &middot; ${run.keyDepress} key depressions</div>
 <div class="tst-share"><div class="tst-sharebtns"><button type="button" class="tst-sharebtn" id="test-next">Next test</button><button type="button" class="tst-sharebtn alt" id="test-retry">Retry</button></div><img id="test-card-prev" class="tst-cardprev" alt="Result card preview" width="220" height="220"><div class="tst-sharebtns"><button type="button" class="tst-sharebtn" id="test-share">Share</button><button type="button" class="tst-sharebtn alt" id="test-copyimg">Copy image</button><button type="button" class="tst-sharebtn alt" id="test-saveimg">Save</button></div><span class="tst-sharemsg" id="test-share-msg" role="status"></span></div>
 <div class="tst-note">counted in typed keys, not rendered characters: each half letter is one key, spaces excluded</div>
-<div class="tst-graph">${graph()}<div class="tst-leg"><span style="color:var(--accent)">&mdash; wpm</span><span>-- raw</span><span style="color:var(--error)">&times; errors</span><i>Tap Next test for another &middot; saved for signed-in members</i></div></div>${credits}`;
+<div class="tst-graph">${graph()}<div class="tst-leg"><span style="color:var(--accent)">&mdash; wpm</span><span>-- raw</span><span style="color:var(--error)">&times; errors</span><i>Tap Next test for another &middot; ${BOARD_LIVE ? 'saved for signed-in members' : 'results are not saved'}</i></div></div>${credits}`;
         wireGraphHover();
         const shareText = `I typed ${wpm.toFixed(1)} WPM with ${acc.toFixed(1)}% accuracy in ${secs}s on Tankan's Hindi typing test (${isInscript() ? 'Inscript' : 'Kruti Dev'}). Try it: https://tankan.in/`;
         const layoutName = isInscript() ? 'Inscript' : 'Kruti Dev';
@@ -484,7 +484,18 @@
        full-paragraph run's length depends on the passage, so its speed is not
        comparable. Nothing is sent unless the visitor is signed in and joined;
        the sync call lives in community.js and is a no-op for everyone else. */
+    /* Dark until the community table has its kind column: this flag is flipped
+       in the same push that runs the migration. While it is false the block is
+       never rendered and a finished test sends nothing. */
+    const BOARD_LIVE = false;
+    /* While the board is dark the page keeps telling the truth: nothing is
+       saved. Flipping the flag above switches both lines in one go. */
+    if (BOARD_LIVE) {
+        const help = $('test-help');
+        if (help) help.textContent = help.textContent.replace('Results are not saved.', 'Results are saved only for signed-in leaderboard members.');
+    }
     async function loadBoard() {
+        if (!BOARD_LIVE) return;
         const box = $('test-board'), list = $('test-board-rows');
         if (!box || !list) return;
         try {
@@ -506,6 +517,7 @@
         } catch { box.hidden = true; }
     }
     async function shareTest() {
+        if (!BOARD_LIVE) return;
         if (!(T.mode === 300 || T.mode === 600)) return;
         const share = window.tankanShareTest;
         if (typeof share !== 'function') return;

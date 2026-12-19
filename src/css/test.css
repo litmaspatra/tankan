@@ -1,6 +1,6 @@
 /* Test tab: timed and paragraph typing tests. Nothing here is saved. */
 #panel-test .tst-row{display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:center;align-items:center;margin:22px 8px 4px;color:var(--text-dim);font-size:.95rem}
-#panel-test .tst-group{display:inline-flex;flex-wrap:wrap;align-items:center;gap:2px}
+#panel-test .tst-group{display:inline-flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:2px}
 #panel-test .tst-sep{opacity:.5;padding:0 4px}
 #panel-test .tst-opt{background:none;border:0;color:inherit;font:inherit;padding:2px 6px;cursor:pointer;border-radius:4px;min-height:0}
 #panel-test .tst-opt:hover{color:var(--text)}
@@ -32,7 +32,10 @@
 #panel-test .tst-foot{margin-top:12px;font-size:.72rem;color:var(--text-faint)}
 #panel-test #test-kbd-slot{margin-top:18px}
 #panel-test .mobile-notice{margin:10px 12px 0}
-@media(max-width:650px){#panel-test .tst-row{font-size:.85rem}#panel-test .test-canvas{padding:0 4px}}
+@media(max-width:650px){#panel-test .tst-row{font-size:.85rem}#panel-test .test-canvas{padding:0 4px}
+/* The row wraps here; a separator left dangling at the end of a line reads as
+   a missing item, so the one before "Full paragraph" is dropped at this width. */
+#panel-test #tst-modes .tst-sep:last-of-type{display:none}}
 @media(min-width:651px){#panel-test .mobile-notice{display:none}}
 #test-stream{scroll-behavior:auto}
 /* Keep line breaks stable while typing: the cursor letter must not change width
