@@ -273,7 +273,8 @@
     }
     input.addEventListener('keydown', e => {
         if (e.key === 'Shift' || e.key === 'Control' || e.key === 'Alt' || e.key === 'Meta' || e.key === 'CapsLock' || e.key === 'Tab') return;
-        if (e.key === 'Escape') { e.preventDefault(); newTest(); return; }
+        /* In focus mode Esc leaves fullscreen instead of starting a new test. */
+        if (e.key === 'Escape') { if (document.documentElement.classList.contains('focus-mode')) return; e.preventDefault(); newTest(); return; }
         if (e.ctrlKey || e.metaKey) return;
         if (e.code && e.code.startsWith('Numpad')) { e.preventDefault(); return; }
         if (e.key === 'Enter' && run && run.state === 'done') { e.preventDefault(); return; }

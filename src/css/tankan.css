@@ -1477,6 +1477,18 @@ html.focus-mode body{overflow:hidden}
    it out of the layout and shifted everything below by 12px on entry/exit);
    the raised toolbar floats above the gliding canvas instead. */
 html.focus-mode #panel-practice>.practice-toolbar{position:relative;z-index:1201}
+/* Test tab focus mode: same button and behaviour as Practice, its own
+   canvas and its own chrome to hide (Kartik 2026-12-19). */
+html.focus-mode.focus-test #test-settings,
+html.focus-mode.focus-test .tst-hint,
+html.focus-mode.focus-test #test-stats,
+html.focus-mode.focus-test #test-help,
+html.focus-mode.focus-test #test-kbd-slot,
+html.focus-mode.focus-test .mobile-notice{opacity:0;visibility:hidden;transition:opacity .3s ease,visibility 0s linear .3s}
+.test-canvas.focus-canvas{transition:top .38s cubic-bezier(.22,.8,.3,1),left .38s cubic-bezier(.22,.8,.3,1),width .38s cubic-bezier(.22,.8,.3,1),height .38s cubic-bezier(.22,.8,.3,1),box-shadow .3s ease;overflow:hidden}
+.test-canvas.focus-canvas .text-stream-container{height:auto!important;max-height:100%!important;flex:0 1 auto;min-height:0;margin:auto 0}
+html.focus-mode.focus-test #test-settings .focus-toggle{position:fixed;top:10px;right:12px;z-index:1202;visibility:visible;opacity:1}
+
 @media (prefers-reduced-motion:reduce){
   .typing-canvas,.typing-canvas.focus-canvas,.text-stream-container,header,footer,
   #panel-practice>*:not(.typing-canvas):not(.practice-toolbar),
