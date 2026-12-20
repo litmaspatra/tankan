@@ -507,3 +507,179 @@ h3 { font-size: 1rem; margin-top: 1.4em; }
     .guide-fig.guide-img .fig-light svg { width: 560px; max-width: none; }
     .guide-fig .fig-hint { display: block; font-size: .72rem; color: var(--text-faint); }
 }
+
+/* ═══════════════════════════════════════════════════════════
+   CHARACTER REFERENCE (alt-codes.html): search box, jump chips and
+   the key / Alt-code tables. Colours come from the theme palette, so
+   the tables follow every theme including Black & White.
+   ═══════════════════════════════════════════════════════════ */
+.ref-find { margin: 1em 0 1.1em; }
+.ref-find-label { display: block; font-size: .8rem; font-weight: 600; color: var(--text-dim); margin-bottom: 6px; }
+.ref-search-input {
+    width: 100%;
+    padding: 10px 12px;
+    font-family: inherit;
+    font-size: .95rem;
+    color: var(--text);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+}
+.ref-search-input::placeholder { color: var(--text-faint); }
+.ref-search-input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.ref-find-count { margin: 6px 0 0; font-size: .78rem; color: var(--text-dim); min-height: 1em; }
+
+.ref-jump { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 1.4em; }
+.ref-jump a {
+    font-size: .8rem;
+    font-weight: 600;
+    padding: 6px 12px;
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    background: var(--surface);
+    color: var(--text-dim);
+    text-decoration: none;
+    transition: all .15s ease;
+}
+.ref-jump a:hover { color: var(--text); border-color: var(--accent); background: var(--surface-hover); }
+
+.ref-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; margin: 1em 0 1.2em; }
+.ref-table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+.ref-table thead th {
+    text-align: left;
+    font-size: .7rem;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    font-weight: 700;
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+}
+.ref-table tbody tr { border-bottom: 1px solid var(--border-subtle, var(--border)); }
+.ref-table tbody tr:last-child { border-bottom: none; }
+.ref-table td { padding: 8px 10px; vertical-align: middle; }
+.ref-row-head th {
+    text-align: left;
+    font-size: .74rem;
+    font-weight: 700;
+    color: var(--accent);
+    background: var(--accent-soft);
+    padding: 6px 10px;
+}
+.ref-glyph { font-family: 'Noto Sans Devanagari', sans-serif; font-size: 1.62rem; font-weight: 600; line-height: 1.35; color: var(--text); }
+/* The key tables are three narrow columns: keep them compact instead of
+   stretching across the whole guide column. */
+.ref-keys, .ref-ins { max-width: 520px; table-layout: fixed; margin-left: auto; margin-right: auto; }
+.ref-keys th:first-child, .ref-keys td:first-child,
+.ref-ins th:first-child, .ref-ins td:first-child { width: 84px; }
+.ref-latin { font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 1.05rem; font-weight: 500; }
+.ref-space { font-size: .78rem; color: var(--text-dim); }
+.ref-table kbd, .ref-note kbd {
+    display: inline-block;
+    min-width: 1.7em;
+    text-align: center;
+    padding: 2px 6px;
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: .78rem;
+    font-weight: 600;
+    color: var(--text);
+    background: var(--chip-bg);
+    border: 1px solid var(--chip-border);
+    border-radius: 5px;
+}
+.ref-then { color: var(--text-faint); margin: 0 3px; font-size: .75rem; }
+.ref-alt-note {
+    display: block;
+    margin-top: 2px;
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: .66rem;
+    letter-spacing: -.01em;
+    color: var(--text-dim);
+    white-space: nowrap;
+}
+.ref-table kbd.ref-shift::before { content: "\21E7"; margin-right: 1px; color: var(--accent); font-size: .85em; }
+.ref-alt code { font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: .8rem; color: var(--text); white-space: nowrap; }
+.ref-none { color: var(--text-faint); }
+.ref-name { color: var(--text-dim); font-size: .84rem; }
+.ref-sample { font-family: 'Noto Sans Devanagari', sans-serif; font-size: 1rem; }
+.ref-note { font-size: .82rem; color: var(--text-dim); line-height: 1.65; margin: .8em 0 1.2em; }
+.ref-note b { color: var(--text); }
+
+/* End-of-guide call to action: the site's boxed button, in the accent colour */
+.practice-cta {
+    margin: 2.2em 0 0;
+    padding: 10px 18px;
+    font-size: .9rem;
+    font-weight: 700;
+    color: var(--accent);
+    background: var(--accent-soft);
+    border-color: var(--accent);
+}
+.practice-cta:hover { color: var(--text); background: var(--surface-hover); border-color: var(--accent); }
+
+@media (max-width: 650px) {
+    .ref-table { font-size: .82rem; }
+    .ref-table thead th { padding: 7px 7px; font-size: .64rem; }
+    .ref-table td { padding: 7px; }
+    .ref-glyph { font-size: 1.4rem; }
+    .ref-table kbd, .ref-note kbd { font-size: .72rem; padding: 2px 4px; }
+    .ref-jump { gap: 6px; }
+    .ref-jump a { font-size: .74rem; padding: 5px 10px; }
+    .practice-cta { display: flex; justify-content: center; }
+}
+
+/* ── Real screenshots from the app (guides) ──
+   These are dark app screenshots, so they get a bordered frame rather than
+   the white .fig-light mat the illustrations use: the frame reads the same
+   on every theme, light or dark. */
+.guide-fig.guide-wide { max-width: 100%; }
+.guide-fig .fig-shot {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    background: var(--surface-card);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18);
+}
+.guide-fig .fig-shot img { display: block; width: 100%; height: auto; }
+
+/* On a phone the wide reference tables become one card per character:
+   nothing is hidden and nothing runs off the right edge. The key tables
+   (three narrow columns) keep their table shape. */
+@media (max-width: 650px) {
+    .ref-alts, .ref-conj { display: block; }
+    .ref-alts thead, .ref-conj thead { display: none; }
+    .ref-alts tbody, .ref-conj tbody { display: block; }
+    .ref-alts tbody tr, .ref-conj tbody tr {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 6px 14px;
+        padding: 10px 2px;
+        border-bottom: 1px solid var(--border-subtle, var(--border));
+    }
+    .ref-alts tbody tr:last-child, .ref-conj tbody tr:last-child { border-bottom: none; }
+    .ref-alts td, .ref-conj td {
+        display: block;
+        padding: 0;
+        min-width: 0;
+    }
+    .ref-alts td::before, .ref-conj td::before {
+        content: attr(data-label);
+        display: block;
+        margin-bottom: 3px;
+        font-size: .6rem;
+        letter-spacing: .05em;
+        text-transform: uppercase;
+        color: var(--text-faint);
+    }
+    .ref-alts td:first-child, .ref-conj td:first-child {
+        grid-column: 1 / -1;
+        flex-direction: row;
+        align-items: center;
+        gap: 10px;
+    }
+    .ref-alts td:first-child::before, .ref-conj td:first-child::before { display: none; }
+    /* a dash means "none": drop those cells so the card stays short */
+    .ref-alts td.ref-empty, .ref-conj td.ref-empty { display: none; }
+    .ref-alts .ref-alt-note, .ref-conj .ref-alt-note { display: inline; margin-top: 0; }
+}
