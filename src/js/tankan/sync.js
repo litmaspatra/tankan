@@ -197,7 +197,8 @@
             if (uid !== myUid) return false;
             const now = localJson();
             const newer = now !== snapshot;
-            writeState(myUid, { baseDataJson: snapshot, owedLocalJson: newer ? now : null });
+            writeState(myUid, { baseDataJson: snapshot, owedLocalJson: newer ? now : null, hasSaved: true });
+            hideBoxes();
             if (newer) {
                 setStatus('Saving newer changes to your account…');
             } else {
@@ -306,6 +307,27 @@
                 return;
             }
 
+            // Once this device has completed an account save, keep that
+            // account link across visits. If its remote progress is now empty
+            // or missing, the already-approved local copy is still safe to
+            // restore automatically. Do not apply this to an unreadable or
+            // non-empty remote copy: those still use the normal safety checks.
+            const cloudHasNoProgress = !doc ||
+                (cloudObj && Object.keys(cloudObj.data).length === 0) ||
+                (!cloudObj && doc && (() => {
+                    try {
+                        const raw = JSON.parse(doc.payload);
+                        return !!(raw && raw.data && typeof raw.data === 'object' && !Array.isArray(raw.data) && Object.keys(raw.data).length === 0);
+                    } catch (_) { return false; }
+                })());
+            if (st.hasSaved === true && !localEmpty && cloudHasNoProgress) {
+                bound = true;
+                hideBoxes();
+                writeState(user.uid, { baseDataJson: cloudObj ? JSON.stringify(cloudObj.data) : '{}', owedLocalJson: local });
+                push();
+                return;
+            }
+
             if (!doc || !cloudObj) {
                 // An empty-but-valid account backup holds nothing worth
                 // protecting; only a genuinely unreadable copy gets the
@@ -400,7 +422,7 @@
                         setStatus('Saving your merged progress to your account…');
                         store.write(envelope).then(() => {
                             if (uid !== user.uid) return;
-                            writeState(user.uid, { baseDataJson: JSON.stringify(merged), owedLocalJson: null });
+                            writeState(user.uid, { baseDataJson: JSON.stringify(merged), owedLocalJson: null, hasSaved: true });
                         }).catch(() => {
                             if (uid !== user.uid) return;
                             pushPending = true;
