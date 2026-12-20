@@ -88,6 +88,8 @@ const openProfile = async page => { await page.click('#avatar-corner'); await pa
     assert.equal(cloud1.kind, 'tankan-progress-backup', 'cloud holds the versioned backup envelope');
     assert.ok(cloud1.data.hikeybr_store_v3.includes('"unlockedIndex":5'), 'cloud payload carries the local progress');
     assert.match(await page.locator('#sync-status').textContent(), /Saved to your account/, 'status confirms the save');
+    assert.ok(!(await page.locator('#sync-bind-prompt').isVisible()), 'save prompt disappears after first successful save');
+    assert.ok(!(await page.locator('#sync-retry').isVisible()), 'retry stays hidden after successful save');
 
     // 2. Ongoing practice saves (debounced).
     await page.evaluate(() => {
