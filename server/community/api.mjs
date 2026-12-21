@@ -16,13 +16,15 @@ export async function handle(request,env,{auth=authenticate,now=Date.now()}={}){
     // with Practice; only timed 5 and 10 minute runs qualify, because a
     // full-paragraph run's length depends on the passage.
     const kind=url.searchParams.get('kind')==='test'?'test':'practice';
-    // Daily board: each person's best qualifying lesson of the day, ranked by
-    // speed (WPM), ties broken by accuracy and then by who got there first.
-    // The day boundary is fixed to India time (UTC+5:30, no DST) - the
-    // players are Hindi typists, mostly in India.
+    // Daily board: each person's best lesson of the day, ranked by speed (WPM),
+    // ties broken by accuracy and then by who got there first. The day boundary
+    // is fixed to India time (UTC+5:30, no DST) - the players are Hindi typists,
+    // mostly in India. Practice rows keep the clean-lesson standard (95%+);
+    // the Test board counts every completed timed test, so accuracy does not
+    // filter it.
     const istStart=Math.floor((now+19800000)/86400000)*86400000-19800000;
-    const filter=kind==='test'?"AND l.kind='test' AND l.duration IN (300,600)":"AND l.kind='practice'";
-    const result=await db.prepare("SELECT display_name,public_id,wpm,accuracy,keys_used,duration FROM (SELECT a.display_name AS display_name,a.public_id AS public_id,l.wpm AS wpm,l.accuracy AS accuracy,l.distinct_keys AS keys_used,l.duration AS duration,l.completed_at AS completed_at,ROW_NUMBER() OVER (PARTITION BY l.uid ORDER BY l.wpm DESC,l.accuracy DESC,l.completed_at DESC) AS rn FROM community_lessons l JOIN community_accounts a ON a.uid=l.uid WHERE a.joined=1 AND l.review_status='accepted' AND l.accuracy>=95 AND l.completed_at>=? "+filter+") WHERE rn=1 ORDER BY wpm DESC,accuracy DESC,completed_at ASC,public_id ASC LIMIT 20").bind(istStart).all();
+    const filter=kind==='test'?"AND l.kind='test' AND l.duration IN (300,600)":"AND l.kind='practice' AND l.accuracy>=95";
+    const result=await db.prepare("SELECT display_name,public_id,wpm,accuracy,keys_used,duration FROM (SELECT a.display_name AS display_name,a.public_id AS public_id,l.wpm AS wpm,l.accuracy AS accuracy,l.distinct_keys AS keys_used,l.duration AS duration,l.completed_at AS completed_at,ROW_NUMBER() OVER (PARTITION BY l.uid ORDER BY l.wpm DESC,l.accuracy DESC,l.completed_at DESC) AS rn FROM community_lessons l JOIN community_accounts a ON a.uid=l.uid WHERE a.joined=1 AND l.review_status='accepted' AND l.completed_at>=? "+filter+") WHERE rn=1 ORDER BY wpm DESC,accuracy DESC,completed_at ASC,public_id ASC LIMIT 20").bind(istStart).all();
     return json({day:'Asia/Kolkata',kind,maxEntries:20,rows:result.results.map(row=>({displayName:row.display_name,id:row.public_id,wpm:row.wpm,accuracy:row.accuracy,keysUsed:row.keys_used,duration:row.duration}))});
    }
    if(view==='profile'){
@@ -70,12 +72,15 @@ export async function handle(request,env,{auth=authenticate,now=Date.now()}={}){
   for(const value of body.lessons){
    const lesson=validateLesson(value);
    if(lesson.ts>now+60000)throw Error('Invalid saved lesson date.');
-   // A qualifying lesson meets the app's own clean-lesson standard: 95%+
-   // accuracy, at least 50 correct input units and 10 different keys.
-   if(lesson.ts<cutoff||lesson.acc<95||lesson.chars<50||lesson.distinctKeys<10){ineligible++;continue;}
-   // The Test board ranks timed runs only; anything else would compare a
-   // passage's length against the clock.
-   if(lesson.kind==='test'&&(lesson.duration!==300&&lesson.duration!==600)){ineligible++;continue;}
+   if(lesson.ts<cutoff){ineligible++;continue;}
+   // Practice keeps the app's own clean-lesson standard: 95%+ accuracy, at
+   // least 50 correct input units and 10 different keys. The Test board counts
+   // every completed test, sloppy or clean, so those bars do not apply to it.
+   // It still ranks timed runs only: a passage's length would otherwise decide
+   // the speed.
+   if(lesson.kind==='test'){
+    if(lesson.duration!==300&&lesson.duration!==600){ineligible++;continue;}
+   }else if(lesson.acc<95||lesson.chars<50||lesson.distinctKeys<10){ineligible++;continue;}
    const existing=await db.prepare('SELECT lesson_id FROM community_lessons WHERE uid=? AND lesson_id=?').bind(uid,lesson.id).first();
    if(!existing&&!lessons.some(l=>l.id===lesson.id))lessons.push(lesson);
   }
