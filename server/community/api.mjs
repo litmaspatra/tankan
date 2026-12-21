@@ -24,8 +24,8 @@ export async function handle(request,env,{auth=authenticate,now=Date.now()}={}){
     // filter it.
     const istStart=Math.floor((now+19800000)/86400000)*86400000-19800000;
     const filter=kind==='test'?"AND l.kind='test' AND l.duration IN (300,600)":"AND l.kind='practice' AND l.accuracy>=95";
-    const result=await db.prepare("SELECT display_name,public_id,wpm,accuracy,keys_used,duration FROM (SELECT a.display_name AS display_name,a.public_id AS public_id,l.wpm AS wpm,l.accuracy AS accuracy,l.distinct_keys AS keys_used,l.duration AS duration,l.completed_at AS completed_at,ROW_NUMBER() OVER (PARTITION BY l.uid ORDER BY l.wpm DESC,l.accuracy DESC,l.completed_at DESC) AS rn FROM community_lessons l JOIN community_accounts a ON a.uid=l.uid WHERE a.joined=1 AND l.review_status='accepted' AND l.completed_at>=? "+filter+") WHERE rn=1 ORDER BY wpm DESC,accuracy DESC,completed_at ASC,public_id ASC LIMIT 20").bind(istStart).all();
-    return json({day:'Asia/Kolkata',kind,maxEntries:20,rows:result.results.map(row=>({displayName:row.display_name,id:row.public_id,wpm:row.wpm,accuracy:row.accuracy,keysUsed:row.keys_used,duration:row.duration}))});
+    const result=await db.prepare("SELECT display_name,public_id,wpm,accuracy,keys_used,duration,avg_word_length FROM (SELECT a.display_name AS display_name,a.public_id AS public_id,l.wpm AS wpm,l.accuracy AS accuracy,l.distinct_keys AS keys_used,l.duration AS duration,l.completed_at AS completed_at,CASE WHEN l.words>0 THEN CAST(l.chars AS REAL)/l.words ELSE 0 END AS avg_word_length,ROW_NUMBER() OVER (PARTITION BY l.uid ORDER BY l.wpm DESC,l.accuracy DESC,l.completed_at DESC) AS rn FROM community_lessons l JOIN community_accounts a ON a.uid=l.uid WHERE a.joined=1 AND l.review_status='accepted' AND l.completed_at>=? "+filter+") WHERE rn=1 ORDER BY wpm DESC,accuracy DESC,completed_at ASC,public_id ASC LIMIT 20").bind(istStart).all();
+    return json({day:'Asia/Kolkata',kind,maxEntries:20,rows:result.results.map(row=>({displayName:row.display_name,id:row.public_id,wpm:row.wpm,accuracy:row.accuracy,keysUsed:row.keys_used,duration:row.duration,avgWordLength:row.avg_word_length}))});
    }
    if(view==='profile'){
     const id=url.searchParams.get('id');if(!/^[a-f0-9]{32}$/.test(id||''))return json({error:'Public profile not found.'},404);
@@ -86,7 +86,7 @@ export async function handle(request,env,{auth=authenticate,now=Date.now()}={}){
   }
   const statements=[];
   for(const lesson of lessons){
-   statements.push(db.prepare("INSERT OR IGNORE INTO community_lessons(uid,lesson_id,received_at,completed_at,score,wpm,accuracy,chars,distinct_keys,kind,duration,review_status,review_reason) VALUES(?,?,?,?,?,?,?,?,?,?,?,'accepted',NULL)").bind(uid,lesson.id,now,Math.min(now,lesson.ts),lesson.score,lesson.wpm,lesson.acc,lesson.chars,lesson.distinctKeys,lesson.kind||'practice',lesson.duration||0));
+   statements.push(db.prepare("INSERT OR IGNORE INTO community_lessons(uid,lesson_id,received_at,completed_at,score,wpm,accuracy,chars,distinct_keys,kind,duration,words,review_status,review_reason) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,'accepted',NULL)").bind(uid,lesson.id,now,Math.min(now,lesson.ts),lesson.score,lesson.wpm,lesson.acc,lesson.chars,lesson.distinctKeys,lesson.kind||'practice',lesson.duration||0,lesson.words||0));
   }
   // Active users have expired private summaries cleaned up. Rankings
   // are filtered on every read, so expiry needs no external paid scheduler.
