@@ -2274,20 +2274,24 @@ html[data-layout="inscript"]:not([data-ins-ready]) body{visibility:hidden}
   .stat-card .s-unit{font-size:.72rem}
 }
 
-/* Test leaderboard: a plain list, not a card - it should read as part of the
-   Test page, the way the stats line does. No border, no panel, no header row. */
+/* Test leaderboard: a plain table, not a card - it should read as part of the
+   Test page, the way the stats line does. No border, no panel. The column
+   headings stay up when the board is empty, with one row spanning them. */
 .tst-board{margin:12px auto 0;max-width:430px;padding:0 12px;font-family:'JetBrains Mono',monospace}
 .tst-board-head{margin:0;text-align:center;font-size:.72rem;letter-spacing:.02em;color:var(--text-faint)}
-.tst-board-list{list-style:none;margin:2px 0 0;padding:0}
-.tst-board-list li{display:grid;grid-template-columns:1.3em minmax(0,1fr) 5.5em 3.6em 4em;align-items:baseline;column-gap:8px;font-size:.82rem;line-height:1.5;color:var(--text-dim)}
-.tst-board-list .tb-r{text-align:right;color:var(--text-faint);font-variant-numeric:tabular-nums}
-.tst-board-list .tb-n{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text)}
-.tst-board-list .tb-w,.tst-board-list .tb-a{text-align:right;font-variant-numeric:tabular-nums}
-.tst-board-list .tb-w,.tst-board-list .tb-a,.tst-board-list .tb-l,.tst-board-list .tb-r{white-space:nowrap}
-.tst-board-list .tb-l{text-align:left;font-variant-numeric:tabular-nums}
-.tst-board-list .tb-w{color:var(--text)}
-.tst-board-list .tb-a,.tst-board-list .tb-l{color:var(--text-faint)}
-@media(max-width:600px){.tst-board{max-width:none}.tst-board-list li{font-size:.78rem;column-gap:6px;grid-template-columns:1.2em minmax(0,1fr) 5.2em 3.5em 3.9em}}
+.tst-board-table{width:100%;table-layout:fixed;border-collapse:collapse;margin:6px 0 0;font-size:.82rem}
+.tst-board-table th{font-weight:400;font-size:.68rem;letter-spacing:0;color:var(--text-faint);text-align:left;padding:0 0 2px;white-space:nowrap}
+.tst-board-table td{padding:1px 0;line-height:1.5;color:var(--text-dim)}
+.tst-board-table th:nth-child(1),.tst-board-table td:nth-child(1){width:2.9em;text-align:right;padding-right:.5em}
+.tst-board-table th:nth-child(3),.tst-board-table td:nth-child(3){width:6.4em;text-align:right;padding-left:.5em}
+.tst-board-table th:nth-child(4),.tst-board-table td:nth-child(4){width:5.6em;text-align:right;padding-left:.5em}
+.tst-board-table th:nth-child(5),.tst-board-table td:nth-child(5){width:4.8em;text-align:right;padding-left:.5em}
+.tst-board-table .tb-n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text)}
+.tst-board-table .tb-w,.tst-board-table .tb-a,.tst-board-table .tb-l{font-variant-numeric:tabular-nums;white-space:nowrap}
+.tst-board-table .tb-w{color:var(--text)}
+.tst-board-table .tb-a,.tst-board-table .tb-l{color:var(--text-faint)}
+.tst-board-table .tst-board-empty{text-align:center;font-size:.72rem;line-height:1.5;color:var(--text-faint);padding:8px 0 0}
+@media(max-width:600px){.tst-board{max-width:none}.tst-board-table{font-size:.78rem}}
 
 /* The Test page sits in the middle of the screen instead of hanging from the
    top. main is already a flex column that fills the viewport, so the panel
