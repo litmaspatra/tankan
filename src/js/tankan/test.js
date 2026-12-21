@@ -400,33 +400,12 @@
     function showResults() {
         const el = Math.max(0.001, elapsed()), c = run.correct, e = run.errors;
         const acc = c + e ? c / (c + e) * 100 : 100, wpm = c / 5 / (el / 60);
-        /* Average word length is the passage's own keys per word - every typed key
-           including the space between words - which is the measure the band picker
-           quotes. Taken from the passages actually typed, weighted by their words,
-           so a band 6 run reads about 5.6 and a band 5 run about 4.9 instead of the
-           letters-only figure that sat near 4.2 whatever the band. */
-        const avg = (() => {
-            let keys = 0, words = 0;
-            const add = (p, fraction) => {
-                if (!p || !Number.isFinite(p.k) || fraction <= 0) return;
-                const w = (p.t.trim().match(/\S+/g) || []).length * Math.min(1, fraction);
-                keys += p.k * w; words += w;
-            };
-            for (const sg of run.used) {
-                if (!sg.typed) continue;
-                const total = sg.units.length || 1, f = Math.min(1, sg.pos / total);
-                if (sg.p.parts) {
-                    let off = 0;
-                    for (const part of sg.p.parts) {
-                        const len = unitLen(part.t) + 1;
-                        const here = Math.min(len, Math.max(0, f * total - off));
-                        if (here > 0) add(part, here / len);
-                        off += len;
-                    }
-                } else add(sg.p, f);
-            }
-            return words ? keys / words : 0;
-        })();
+        /* Average word length is the same measure the board stores and shows:
+           every correct input unit - letters, matras, spaces and punctuation -
+           over the words completed. The old line counted run.keys, which drops
+           spaces and punctuation, so the results screen read about one key low
+           and could not agree with the row the board prints for the same test. */
+        const avg = run.words ? run.correct / run.words : 0;
         const secs = T.mode ? T.mode : Math.round(el);
         const used = [];
         for (const sg of run.used) {
