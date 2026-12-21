@@ -27,7 +27,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="src/css/tankan.css?v=20261219-board1">
+    <link rel="stylesheet" href="src/css/tankan.css?v=20261221-empty1">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+Devanagari:wght@400;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="src/css/keyboard.css?v=20261127-nobar1">
     <link rel="stylesheet" href="src/css/test.css?v=20261219-center1">
@@ -521,9 +521,12 @@
                 <div class="tst-stats" id="test-stats">00:00.0 / 0 / 100% / 0.0wpm</div>
                 <p class="tst-help" id="test-help">Start typing to begin. Timed tests give you one long text that cannot run out, so only the clock ends them; Full paragraph ends at the last character. Esc starts a new test. Results are not saved.</p>
             </div>
-            <div class="tst-board" id="test-board" hidden>
-                <p class="tst-board-head">Today's test leaderboard &middot; 5 and 10 min, 95%+</p>
-                <ol class="tst-board-list" id="test-board-rows"></ol>
+            <div class="tst-board" id="test-board">
+                <p class="tst-board-head">Today's test leaderboard &middot; 5 and 10 min</p>
+                <table class="tst-board-table">
+                    <thead><tr><th scope="col">Rank</th><th scope="col">Name</th><th scope="col">WPM</th><th scope="col">Accuracy</th><th scope="col">Length</th></tr></thead>
+                    <tbody id="test-board-rows" aria-live="polite"></tbody>
+                </table>
             </div>
             <div class="tst-res" id="test-results" hidden></div>
             <div id="test-kbd-slot"></div>
@@ -724,8 +727,8 @@
     <script src="src/js/tankan/auth.js?v=20261114a"></script>
     <script src="src/js/tankan/sync.js?v=20261127-inscript-sync1"></script>
     <script src="src/js/tankan/community.js?v=20261219-board1"></script>
-    <script src="data/test-passages.js?v=20261221-bands1"></script>
-    <script src="src/js/tankan/test.js?v=20261219-board2"></script>
+    <script src="data/test-passages.js?v=20261221-bands2"></script>
+    <script src="src/js/tankan/test.js?v=20261221-bands2"></script>
     <div id="avatar-lightbox" hidden>
         <div class="avatar-lightbox-card" role="dialog" aria-label="Enlarged profile photo">
             <img id="avatar-lightbox-img" alt="Enlarged profile photo" referrerpolicy="no-referrer">
