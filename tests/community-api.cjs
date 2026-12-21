@@ -26,7 +26,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs');const {Database
  assert.ok(!JSON.stringify(p).includes('user-one'));assert.ok(!JSON.stringify(p).includes('never-public'));
  await call({action:'sync',lessons:[lesson('lesson_lower_score_123',30)]});assert.equal((await call(null)).data.rows[0].wpm,40);
  await call({action:'sync',lessons:[lesson('lesson_higher_score12',50)]});assert.equal((await call(null)).data.rows[0].wpm,50);assert.equal((await call(null)).data.rows.length,1);
- assert.deepEqual(Object.keys((await call(null)).data.rows[0]),['displayName','id','wpm','accuracy','keysUsed']);
+ assert.deepEqual(Object.keys((await call(null)).data.rows[0]),['displayName','id','wpm','accuracy','keysUsed','duration']);
  // Expiry is enforced on every read, even with no new submission. No fallback
  // to a lower score is invented after the retained best expires.
  now+=15*86400000;assert.equal((await call(null)).data.rows.length,0);assert.equal((await call(null,'?view=profile&id='+publicId)).data.best,null);
@@ -61,5 +61,19 @@ const assert=require('node:assert/strict'),fs=require('node:fs');const {Database
  uid='tie-user';await call({action:'profile',displayName:'Tie Player'});await call({action:'participation',joined:true});
  await call({action:'sync',lessons:[lesson('tie_lesson_clean_12',45,now+3000,200,10,96)]});
  const ties=(await call(null)).data.rows;assert.equal(ties.length,2);assert.equal(ties[0].displayName,'Daily Player','accuracy breaks a WPM tie');assert.equal(ties[0].accuracy,100);assert.ok(Math.abs(ties[1].accuracy-96.15)<0.1);
- console.log('community API ok: real SQLite, opt-in/opt-out, duplicate-name identity/ownership, public allowlist, 95%-accuracy/50-unit/10-key eligibility, speed ranking with accuracy tie-break, key-variety shown not scored, top20, one best/user, expiry, deduplication, invalid/legacy rejection, auth, daily India-time board');
+ // Test board: every completed timed test counts, whatever its accuracy. Only
+ // the 5 and 10 minute runs rank, and only the person's best of the day shows.
+ uid='test-user';await call({action:'profile',displayName:'Test Player'});await call({action:'participation',joined:true});
+ const tless=(id,wpm,acc,duration)=>({...lesson(id,wpm,now,200,10,acc),kind:'test',duration});
+ assert.equal((await call({action:'sync',lessons:[tless('test_sloppy_run_1234',18,88,300)]})).data.shared,1,'a sloppy timed test still counts');
+ assert.equal((await call({action:'sync',lessons:[tless('test_para_run_123456',40,99,0)]})).data.ineligible,1,'full paragraph stays off the test board');
+ assert.equal((await call({action:'sync',lessons:[tless('test_two_min_run_1234',40,99,120)]})).data.ineligible,1,'only the 5 and 10 minute tests rank');
+ let tb=(await call(null,'?view=rankings&kind=test')).data;
+ assert.equal(tb.kind,'test');assert.equal(tb.rows.length,1);assert.equal(tb.rows[0].displayName,'Test Player');assert.ok(tb.rows[0].accuracy<95,'the sloppy run is on the board as it was typed');assert.equal(tb.rows[0].duration,300);
+ assert.ok((await call(null)).data.rows.every(r=>r.displayName!=='Test Player'),'test runs never appear on the practice board');
+ await call({action:'sync',lessons:[tless('test_better_run_12345',42,97,600)]});
+ tb=(await call(null,'?view=rankings&kind=test')).data;assert.equal(tb.rows.length,1,'a better run replaces the earlier one, not a second row');assert.equal(tb.rows[0].wpm,42);assert.equal(tb.rows[0].duration,600);
+ await call({action:'sync',lessons:[tless('test_worse_run_123456',12,80,300)]});
+ tb=(await call(null,'?view=rankings&kind=test')).data;assert.equal(tb.rows.length,1);assert.equal(tb.rows[0].wpm,42,'the best of the day is the one shown');
+ console.log('community API ok: real SQLite, opt-in/opt-out, duplicate-name identity/ownership, public allowlist, practice 95%-accuracy/50-unit/10-key eligibility, test board counts every timed 5/10 min run, speed ranking with accuracy tie-break, key-variety shown not scored, top20, one best/user, expiry, deduplication, invalid/legacy rejection, auth, daily India-time board');
 })().catch(e=>{console.error(e);process.exit(1)});
