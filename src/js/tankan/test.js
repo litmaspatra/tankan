@@ -502,7 +502,7 @@
     const BOARD_FAILED = 'The test board could not load. Try again in a moment.';
     function boardMessage(list, text) {
         const tr = document.createElement('tr'), td = document.createElement('td');
-        td.colSpan = 5; td.className = 'tst-board-empty'; td.textContent = text;
+        td.colSpan = 6; td.className = 'tst-board-empty'; td.textContent = text;
         tr.append(td); list.replaceChildren(tr);
     }
     async function loadBoard() {
@@ -521,9 +521,13 @@
             rows.forEach((row, i) => {
                 const tr = document.createElement('tr');
                 const cell = (cls, text) => { const td = document.createElement('td'); td.className = cls; td.textContent = text; return td; };
+                /* Average word length is keys per word, the same number the
+                   result card prints. Rows posted before the word count was
+                   stored have none, so they show a dash rather than a zero. */
                 tr.append(cell('tb-r', String(i + 1)), cell('tb-n', String(row.displayName || '')),
                     cell('tb-w', Number(row.wpm || 0).toFixed(1) + ' wpm'),
                     cell('tb-a', Number(row.accuracy || 0).toFixed(1) + '%'),
+                    cell('tb-k', row.avgWordLength > 0 ? Number(row.avgWordLength).toFixed(1) : '\u2013'),
                     cell('tb-l', row.duration >= 600 ? '10 min' : '5 min'));
                 list.append(tr);
             });
@@ -550,7 +554,7 @@
         try {
             const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode([ts, chars, errors, Math.round(secs * 100), score].join(':')));
             const id = Array.from(new Uint8Array(digest), v => v.toString(16).padStart(2, '0')).join('');
-            await share({ id, wpm, acc, chars, errors, seconds: secs, distinctKeys: run.distinct.size, ts, score, kind: 'test', duration: T.mode });
+            await share({ id, wpm, acc, chars, errors, seconds: secs, distinctKeys: run.distinct.size, words: run.words, ts, score, kind: 'test', duration: T.mode });
             loadBoard();
         } catch { /* signed out, or the community API is off: the test itself is unaffected */ }
     }
