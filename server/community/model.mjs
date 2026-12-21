@@ -11,7 +11,7 @@ export function validateDisplayName(value) {
 }
 export function validateLesson(input) {
     if (!input || typeof input!=='object' || Array.isArray(input)) throw new Error('Invalid lesson.');
-    const allowed=['id','wpm','acc','chars','errors','seconds','distinctKeys','ts','score','kind','duration'];
+    const allowed=['id','wpm','acc','chars','errors','seconds','distinctKeys','ts','score','kind','duration','words'];
     if(Object.keys(input).some(k=>!allowed.includes(k)))throw new Error('Unexpected lesson field.');
     if(typeof input.id!=='string'||!/^[a-zA-Z0-9_-]{16,80}$/.test(input.id))throw new Error('Invalid lesson identifier.');
     for(const key of ['wpm','acc','chars','errors','seconds','distinctKeys','ts','score']){
@@ -23,6 +23,9 @@ export function validateLesson(input) {
     const cpm=input.chars/Math.max(.001,input.seconds/60);
     const expected=Math.round(cpm*input.distinctKeys/(input.errors+1)*(input.chars/50));
     if(input.score!==expected||Math.abs(input.wpm-cpm/5)>.05||Math.abs(input.acc-100*input.chars/(input.chars+input.errors))>.1)throw new Error('Lesson totals do not agree.');
+    // Optional word count, used for the board's average word length. Older
+    // clients send nothing, so their rows keep the column's fallback.
+    if(input.words!==undefined&&(!Number.isInteger(input.words)||input.words<0||input.words>100000||input.words>input.chars))throw new Error('Invalid word count.');
     // Optional result source. Older clients send neither, so they stay practice.
     if(input.kind!==undefined&&!['practice','test'].includes(input.kind))throw new Error('Invalid result kind.');
     if(input.duration!==undefined&&(!Number.isInteger(input.duration)||input.duration<0||input.duration>3600))throw new Error('Invalid result length.');
