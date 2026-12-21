@@ -1,8 +1,8 @@
 const assert=require('node:assert/strict');
 (async()=>{
 const m=await import('../server/community/model.mjs');
-assert.equal(m.validateDisplayName('  Kartik Nama '),'Kartik Nama');
-assert.equal(m.validateDisplayName('कार्तिक नामा'),'कार्तिक नामा');
+assert.equal(m.validateDisplayName('  Test User '),'Test User');
+assert.equal(m.validateDisplayName('राहुल शर्मा'),'राहुल शर्मा');
 for(const name of ['a','admin','<script>','a@example.com','1234567890','www example com','contact me','Gmail dot com','x'.repeat(41),'@handle','someone.example'])assert.throws(()=>m.validateDisplayName(name));
 const lesson={id:'test_lesson_123456',wpm:40,acc:100,chars:200,errors:0,seconds:60,distinctKeys:10,ts:Date.now(),score:8000};
 assert.equal(m.validateLesson(lesson).score,8000);

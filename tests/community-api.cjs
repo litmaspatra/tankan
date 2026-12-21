@@ -7,9 +7,9 @@ const assert=require('node:assert/strict'),fs=require('node:fs');const {Database
  const lesson=(id,wpm=40,ts=now,chars=200,keys=10,acc=100)=>{const seconds=chars/(wpm*5)*60;const errors=Math.round(chars*(100-acc)/acc);const cpm=chars/(seconds/60);return {id,wpm,acc:100*chars/(chars+errors),chars,errors,seconds,distinctKeys:keys,ts,score:Math.round(cpm*keys/(errors+1)*(chars/50))};};
  assert.equal((await handle(new Request('https://tankan.in/api/community'),{})).status,503);
  assert.equal((await call({action:'sync',lessons:[]})).status,409);
- await call({action:'profile',displayName:'Kartik Nama'});const publicId=sql.prepare('SELECT public_id FROM community_accounts WHERE uid=?').get(uid).public_id;assert.equal((await call(null,'?view=me')).data.account.joined,false);
+ await call({action:'profile',displayName:'Test User'});const publicId=sql.prepare('SELECT public_id FROM community_accounts WHERE uid=?').get(uid).public_id;assert.equal((await call(null,'?view=me')).data.account.joined,false);
  assert.equal((await call({action:'sync',lessons:[]})).status,403);assert.equal((await call(null,'?view=profile&id='+publicId)).status,404);
- uid='user-two';assert.equal((await call({action:'profile',displayName:'Kartik Nama'})).status,200);const duplicateId=sql.prepare('SELECT public_id FROM community_accounts WHERE uid=?').get(uid).public_id;assert.notEqual(duplicateId,publicId);await call({action:'profile',displayName:'Other User'});
+ uid='user-two';assert.equal((await call({action:'profile',displayName:'Test User'})).status,200);const duplicateId=sql.prepare('SELECT public_id FROM community_accounts WHERE uid=?').get(uid).public_id;assert.notEqual(duplicateId,publicId);await call({action:'profile',displayName:'Other User'});
  uid='user-one';await call({action:'participation',joined:true});const one=lesson('lesson_identifier_one');
  assert.equal((await call({action:'sync',lessons:[one]})).data.shared,1);assert.equal((await call({action:'sync',lessons:[one]})).data.shared,0);
  assert.equal((await call({action:'sync',lessons:[{...one,id:'lesson_identifier_bad',score:9000}]})).status,400);
