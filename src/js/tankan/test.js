@@ -34,7 +34,7 @@
     const SHIFTED = /[A-Z~!@#$%^&*()_+{}|:"<>?]/;
     const BAND_HINTS = {
         5: 'Band 5: story prose averaging about 4.9 keys per word.',
-        6: 'Band 6: denser prose averaging about 5.5 keys per word.',
+        6: 'Band 6: denser prose averaging about 5.6 keys per word.',
         7: 'Band 7: random longer words averaging 7 keys per word (no passages).'
     };
 
@@ -494,36 +494,56 @@
         const help = $('test-help');
         if (help) help.textContent = help.textContent.replace('Results are not saved.', 'Only the 5 and 10 minute tests go on the leaderboard, and only when you are signed in.');
     }
+    /* The board is always on the page, headings and all, even with no rows: a
+       visitor who has never seen a score should still learn the board exists
+       and where their own name would go. The empty and failed states fill the
+       table with one row that spans every column. */
+    const BOARD_EMPTY = 'No qualifying tests shared yet today. Only the 5 and 10 minute tests count - sign in, choose a display name and join to take part.';
+    const BOARD_FAILED = 'The test board could not load. Try again in a moment.';
+    function boardMessage(list, text) {
+        const tr = document.createElement('tr'), td = document.createElement('td');
+        td.colSpan = 5; td.className = 'tst-board-empty'; td.textContent = text;
+        tr.append(td); list.replaceChildren(tr);
+    }
     async function loadBoard() {
-        if (!BOARD_LIVE) return;
         const box = $('test-board'), list = $('test-board-rows');
         if (!box || !list) return;
+        if (!BOARD_LIVE) { box.hidden = true; return; }
+        box.hidden = false;
+        boardMessage(list, 'Loading scores…');
         try {
             const r = await fetch('/api/community?view=rankings&kind=test', { cache: 'no-store' });
             if (!r.ok) throw new Error('unavailable');
             const data = await r.json();
             const rows = Array.isArray(data.rows) ? data.rows : [];
+            if (!rows.length) { boardMessage(list, BOARD_EMPTY); return; }
             list.replaceChildren();
             rows.forEach((row, i) => {
-                const li = document.createElement('li');
-                const mk = (cls, text) => { const sp = document.createElement('span'); sp.className = cls; sp.textContent = text; return sp; };
-                li.append(mk('tb-r', String(i + 1)), mk('tb-n', String(row.displayName || '')),
-                    mk('tb-w', Number(row.wpm || 0).toFixed(1) + ' wpm'),
-                    mk('tb-a', Number(row.accuracy || 0).toFixed(1) + '%'),
-                    mk('tb-l', row.duration >= 600 ? '10 min' : '5 min'));
-                list.append(li);
+                const tr = document.createElement('tr');
+                const cell = (cls, text) => { const td = document.createElement('td'); td.className = cls; td.textContent = text; return td; };
+                tr.append(cell('tb-r', String(i + 1)), cell('tb-n', String(row.displayName || '')),
+                    cell('tb-w', Number(row.wpm || 0).toFixed(1) + ' wpm'),
+                    cell('tb-a', Number(row.accuracy || 0).toFixed(1) + '%'),
+                    cell('tb-l', row.duration >= 600 ? '10 min' : '5 min'));
+                list.append(tr);
             });
-            box.hidden = !rows.length;
-        } catch { box.hidden = true; }
+        } catch {
+            boardMessage(list, BOARD_FAILED);
+        }
     }
     async function shareTest() {
         if (!BOARD_LIVE) return;
+        /* Full paragraph stays off the board: its length depends on the passage,
+           so its speed is not comparable with a timed run. */
         if (!(T.mode === 300 || T.mode === 600)) return;
         const share = window.tankanShareTest;
         if (typeof share !== 'function') return;
         const secs = Math.max(0.001, elapsed()), chars = run.correct, errors = run.errors;
         const acc = chars + errors ? chars / (chars + errors) * 100 : 100;
-        if (acc < 95 || chars < 50 || run.distinct.size < 10) return;
+        /* Every completed timed test counts, sloppy or clean: the Test board is
+           the tab's own record, not a prize for a high score. Only a run with
+           nothing correct in it is not a lesson the API will take at all. */
+        if (!chars) return;
         const cpm = chars / Math.max(0.001, secs / 60), wpm = cpm / 5;
         const score = Math.round(cpm * run.distinct.size / (errors + 1) * (chars / 50));
         const ts = Date.now();
