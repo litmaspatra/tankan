@@ -22,7 +22,7 @@
         if (extraState) return;
         extraState = 1;
         const s = document.createElement('script');
-        s.src = '/data/test-passages-2.js?v=20261214-credit1';
+        s.src = '/data/test-passages-2.js?v=20261221-bands1';
         s.onload = mergeExtra;
         s.onerror = () => { extraState = 0; };
         document.head.appendChild(s);
@@ -33,12 +33,12 @@
     const PUNCT = '।,.-?!';
     const SHIFTED = /[A-Z~!@#$%^&*()_+{}|:"<>?]/;
     const BAND_HINTS = {
-        5: 'Band 5: story prose averaging about 4.5 keys per word.',
-        6: 'Band 6: denser prose averaging about 5 keys per word.',
+        5: 'Band 5: story prose averaging about 4.9 keys per word.',
+        6: 'Band 6: denser prose averaging about 5.5 keys per word.',
         7: 'Band 7: random longer words averaging 7 keys per word (no passages).'
     };
 
-    const T = { mode: 60, band: 6, kb: false };      // settings live in memory only
+    const T = { mode: 300, band: 6, kb: false };     // settings live in memory only
     let run = null;                                   // current test state
     let pool = { key: '', list: [] };                 // shuffled passages not yet used
     let wordBank = null;
@@ -425,7 +425,7 @@
 <div class="tst-sub">avg word length ${avg.toFixed(1)} keys &middot; ${run.keyDepress} key depressions</div>
 <div class="tst-share"><div class="tst-sharebtns"><button type="button" class="tst-sharebtn" id="test-next">Next test</button><button type="button" class="tst-sharebtn alt" id="test-retry">Retry</button></div><img id="test-card-prev" class="tst-cardprev" alt="Result card preview" width="220" height="220"><div class="tst-sharebtns"><button type="button" class="tst-sharebtn" id="test-share">Share</button><button type="button" class="tst-sharebtn alt" id="test-copyimg">Copy image</button><button type="button" class="tst-sharebtn alt" id="test-saveimg">Save</button></div><span class="tst-sharemsg" id="test-share-msg" role="status"></span></div>
 <div class="tst-note">counted in typed keys, not rendered characters: each half letter is one key, spaces excluded</div>
-<div class="tst-graph">${graph()}<div class="tst-leg"><span style="color:var(--accent)">&mdash; wpm</span><span>-- raw</span><span style="color:var(--error)">&times; errors</span><i>Tap Next test for another &middot; ${BOARD_LIVE ? 'saved for signed-in members' : 'results are not saved'}</i></div></div>${credits}`;
+<div class="tst-graph">${graph()}<div class="tst-leg"><span style="color:var(--accent)">&mdash; wpm</span><span>-- raw</span><span style="color:var(--error)">&times; errors</span><i>Tap Next test for another &middot; ${BOARD_LIVE ? (T.mode ? 'saved for signed-in members' : 'not on the board: only the 5 and 10 min tests count') : 'results are not saved'}</i></div></div>${credits}`;
         wireGraphHover();
         const shareText = `I typed ${wpm.toFixed(1)} WPM with ${acc.toFixed(1)}% accuracy in ${secs}s on Tankan's Hindi typing test (${isInscript() ? 'Inscript' : 'Kruti Dev'}). Try it: https://tankan.in/`;
         const layoutName = isInscript() ? 'Inscript' : 'Kruti Dev';
@@ -492,7 +492,7 @@
        saved. Flipping the flag above switches both lines in one go. */
     if (BOARD_LIVE) {
         const help = $('test-help');
-        if (help) help.textContent = help.textContent.replace('Results are not saved.', 'Results are saved only for signed-in leaderboard members.');
+        if (help) help.textContent = help.textContent.replace('Results are not saved.', 'Only the 5 and 10 minute tests go on the leaderboard, and only when you are signed in.');
     }
     async function loadBoard() {
         if (!BOARD_LIVE) return;
