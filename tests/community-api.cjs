@@ -26,7 +26,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs');const {Database
  assert.ok(!JSON.stringify(p).includes('user-one'));assert.ok(!JSON.stringify(p).includes('never-public'));
  await call({action:'sync',lessons:[lesson('lesson_lower_score_123',30)]});assert.equal((await call(null)).data.rows[0].wpm,40);
  await call({action:'sync',lessons:[lesson('lesson_higher_score12',50)]});assert.equal((await call(null)).data.rows[0].wpm,50);assert.equal((await call(null)).data.rows.length,1);
- assert.deepEqual(Object.keys((await call(null)).data.rows[0]),['displayName','id','wpm','accuracy','keysUsed','duration']);
+ assert.deepEqual(Object.keys((await call(null)).data.rows[0]),['displayName','id','wpm','accuracy','keysUsed','duration','avgWordLength']);
  // Expiry is enforced on every read, even with no new submission. No fallback
  // to a lower score is invented after the retained best expires.
  now+=15*86400000;assert.equal((await call(null)).data.rows.length,0);assert.equal((await call(null,'?view=profile&id='+publicId)).data.best,null);
@@ -64,14 +64,19 @@ const assert=require('node:assert/strict'),fs=require('node:fs');const {Database
  // Test board: every completed timed test counts, whatever its accuracy. Only
  // the 5 and 10 minute runs rank, and only the person's best of the day shows.
  uid='test-user';await call({action:'profile',displayName:'Test Player'});await call({action:'participation',joined:true});
- const tless=(id,wpm,acc,duration)=>({...lesson(id,wpm,now,200,10,acc),kind:'test',duration});
- assert.equal((await call({action:'sync',lessons:[tless('test_sloppy_run_1234',18,88,300)]})).data.shared,1,'a sloppy timed test still counts');
+ const tless=(id,wpm,acc,duration,words)=>({...lesson(id,wpm,now,200,10,acc),kind:'test',duration,...(words?{words}:{})});
+ assert.equal((await call({action:'sync',lessons:[tless('test_sloppy_run_1234',18,88,300,40)]})).data.shared,1,'a sloppy timed test still counts');
+
  assert.equal((await call({action:'sync',lessons:[tless('test_para_run_123456',40,99,0)]})).data.ineligible,1,'full paragraph stays off the test board');
  assert.equal((await call({action:'sync',lessons:[tless('test_two_min_run_1234',40,99,120)]})).data.ineligible,1,'only the 5 and 10 minute tests rank');
  let tb=(await call(null,'?view=rankings&kind=test')).data;
- assert.equal(tb.kind,'test');assert.equal(tb.rows.length,1);assert.equal(tb.rows[0].displayName,'Test Player');assert.ok(tb.rows[0].accuracy<95,'the sloppy run is on the board as it was typed');assert.equal(tb.rows[0].duration,300);
+ assert.equal(tb.kind,'test');assert.equal(tb.rows.length,1);assert.equal(tb.rows[0].displayName,'Test Player');assert.ok(tb.rows[0].accuracy<95,'the sloppy run is on the board as it was typed');assert.equal(tb.rows[0].duration,300);assert.equal(tb.rows[0].avgWordLength,5,'200 chars over 40 words');
+ // A row posted without a word count (an older client) keeps zero, so the page
+ // can show a dash instead of a made-up average.
+ assert.equal((await call({action:'sync',lessons:[tless('test_no_word_count_12',20,90,300)]})).data.shared,1);
+ tb=(await call(null,'?view=rankings&kind=test')).data;assert.equal(tb.rows[0].wpm,20);assert.equal(tb.rows[0].avgWordLength,0,'no stored word count means no average');
  assert.ok((await call(null)).data.rows.every(r=>r.displayName!=='Test Player'),'test runs never appear on the practice board');
- await call({action:'sync',lessons:[tless('test_better_run_12345',42,97,600)]});
+ await call({action:'sync',lessons:[tless('test_better_run_12345',42,97,600,50)]});
  tb=(await call(null,'?view=rankings&kind=test')).data;assert.equal(tb.rows.length,1,'a better run replaces the earlier one, not a second row');assert.equal(tb.rows[0].wpm,42);assert.equal(tb.rows[0].duration,600);
  await call({action:'sync',lessons:[tless('test_worse_run_123456',12,80,300)]});
  tb=(await call(null,'?view=rankings&kind=test')).data;assert.equal(tb.rows.length,1);assert.equal(tb.rows[0].wpm,42,'the best of the day is the one shown');
