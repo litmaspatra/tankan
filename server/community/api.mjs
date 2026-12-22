@@ -11,7 +11,7 @@ const plain=x=>x&&typeof x==='object'&&!Array.isArray(x);
    cache key (&fresh=...), so its new row shows at once instead of waiting out
    the kept copy. Pages does not put function answers in the CDN cache by itself,
    so the board is kept in the runtime's own cache. */
-const BOARD_CACHE='public, max-age=0, s-maxage=30';
+const BOARD_CACHE='public, max-age=30, s-maxage=30';
 const cacheFor=url=>url.searchParams.get('fresh')?null:BOARD_CACHE;
 const cacheStore=()=>{try{return typeof caches==='undefined'?null:(caches.default||null);}catch(_){return null;}};
 export async function handle(request,env,{auth=authenticate,now=Date.now(),waitUntil}={}){
@@ -40,7 +40,10 @@ export async function handle(request,env,{auth=authenticate,now=Date.now(),waitU
     const keptKey=cache&&store?new Request(url.origin+url.pathname+'?view=rankings&kind='+kind,{method:'GET'}):null;
     if(keptKey){
      const kept=await store.match(keptKey);
-     if(kept)return new Response(await kept.text(),{status:kept.status,headers:{...Object.fromEntries(kept.headers),'X-Board-Cache':'hit'}});
+     if(kept){
+      const headers=new Headers(kept.headers);headers.set('x-board-cache','hit');
+      return new Response(await kept.text(),{status:kept.status,headers});
+     }
     }
     const result=await db.prepare("SELECT display_name,public_id,wpm,accuracy,keys_used,duration,avg_word_length FROM (SELECT a.display_name AS display_name,a.public_id AS public_id,l.wpm AS wpm,l.accuracy AS accuracy,l.distinct_keys AS keys_used,l.duration AS duration,l.completed_at AS completed_at,CASE WHEN l.words>0 THEN CAST(l.chars AS REAL)/l.words ELSE 0 END AS avg_word_length,ROW_NUMBER() OVER (PARTITION BY l.uid ORDER BY l.wpm DESC,l.accuracy DESC,l.completed_at DESC) AS rn FROM community_lessons l JOIN community_accounts a ON a.uid=l.uid WHERE a.joined=1 AND l.review_status='accepted' AND l.completed_at>=? "+filter+") WHERE rn=1 ORDER BY wpm DESC,accuracy DESC,completed_at ASC,public_id ASC LIMIT 20").bind(istStart).all();
     /* X-Board-Cache says whether this answer came from the kept copy, so a
