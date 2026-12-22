@@ -510,34 +510,63 @@
         td.colSpan = 6; td.className = 'tst-board-empty'; td.textContent = text;
         tr.append(td); list.replaceChildren(tr);
     }
-    async function loadBoard() {
+    function boardRows(list, rows) {
+        list.replaceChildren();
+        rows.forEach((row, i) => {
+            const tr = document.createElement('tr');
+            const cell = (cls, text) => { const td = document.createElement('td'); td.className = cls; td.textContent = text; return td; };
+            /* Average word length is keys per word, the same number the
+               result card prints. Rows posted before the word count was
+               stored have none, so they show a dash rather than a zero. */
+            tr.append(cell('tb-r', String(i + 1)), cell('tb-n', String(row.displayName || '')),
+                cell('tb-w', Number(row.wpm || 0).toFixed(1) + ' wpm'),
+                cell('tb-a', Number(row.accuracy || 0).toFixed(1) + '%'),
+                cell('tb-k', row.avgWordLength > 0 ? Number(row.avgWordLength).toFixed(1) : '\u2013'),
+                cell('tb-l', row.duration >= 600 ? '10 min' : '5 min'));
+            list.append(tr);
+        });
+    }
+    /* The last board this device saw is kept so a returning visitor sees rows
+       straight away: the request then refreshes them behind the reader instead
+       of holding an empty table for a round trip. The saved copy is dropped
+       once the India-time day changes, because the board itself resets at
+       midnight India time. */
+    const BOARD_CACHE = 'hikeybr_test_board_v1';
+    function istDay() { return new Date(Date.now() + 19800000).toISOString().slice(0, 10); }
+    function savedBoard() {
+        try {
+            const saved = JSON.parse(localStorage.getItem(BOARD_CACHE) || 'null');
+            if (!saved || saved.day !== istDay() || !Array.isArray(saved.rows)) return null;
+            return saved.rows;
+        } catch (_) { return null; }
+    }
+    function saveBoard(rows) {
+        /* A blocked or full store is not an error: the board just falls back to
+           waiting for the request on the next visit. */
+        try { localStorage.setItem(BOARD_CACHE, JSON.stringify({ day: istDay(), rows })); } catch (_) {}
+    }
+    async function loadBoard(justShared) {
         const box = $('test-board'), list = $('test-board-rows');
         if (!box || !list) return;
         if (!BOARD_LIVE) { box.hidden = true; return; }
         box.hidden = false;
-        boardMessage(list, 'Loading scores…');
+        const saved = savedBoard();
+        if (saved && saved.length) boardRows(list, saved); else boardMessage(list, 'Loading scores…');
         try {
-            const r = await fetch('/api/community?view=rankings&kind=test', { cache: 'no-store' });
+            /* justShared: this device has only now shared a result, so skip the
+               short-lived edge copy and read the board fresh. */
+            const url = '/api/community?view=rankings&kind=test' + (justShared ? '&fresh=' + Date.now() : '');
+            const r = await fetch(url, { cache: 'no-store' });
             if (!r.ok) throw new Error('unavailable');
             const data = await r.json();
             const rows = Array.isArray(data.rows) ? data.rows : [];
+            saveBoard(rows);
             if (!rows.length) { boardMessage(list, BOARD_EMPTY); return; }
-            list.replaceChildren();
-            rows.forEach((row, i) => {
-                const tr = document.createElement('tr');
-                const cell = (cls, text) => { const td = document.createElement('td'); td.className = cls; td.textContent = text; return td; };
-                /* Average word length is keys per word, the same number the
-                   result card prints. Rows posted before the word count was
-                   stored have none, so they show a dash rather than a zero. */
-                tr.append(cell('tb-r', String(i + 1)), cell('tb-n', String(row.displayName || '')),
-                    cell('tb-w', Number(row.wpm || 0).toFixed(1) + ' wpm'),
-                    cell('tb-a', Number(row.accuracy || 0).toFixed(1) + '%'),
-                    cell('tb-k', row.avgWordLength > 0 ? Number(row.avgWordLength).toFixed(1) : '\u2013'),
-                    cell('tb-l', row.duration >= 600 ? '10 min' : '5 min'));
-                list.append(tr);
-            });
+            boardRows(list, rows);
         } catch {
-            boardMessage(list, BOARD_FAILED);
+            /* A failed refresh leaves the last known rows in place; only a
+               device with nothing saved says the board could not load. */
+            if (!saved || !saved.length) boardMessage(list, BOARD_FAILED);
         }
     }
     async function shareTest() {
@@ -560,7 +589,7 @@
             const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode([ts, chars, errors, Math.round(secs * 100), score].join(':')));
             const id = Array.from(new Uint8Array(digest), v => v.toString(16).padStart(2, '0')).join('');
             await share({ id, wpm, acc, chars, errors, seconds: secs, distinctKeys: run.distinct.size, words: run.words, ts, score, kind: 'test', duration: T.mode });
-            loadBoard();
+            loadBoard(true);
         } catch { /* signed out, or the community API is off: the test itself is unaffected */ }
     }
 
