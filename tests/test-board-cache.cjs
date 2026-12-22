@@ -55,6 +55,14 @@ const assert=require('node:assert/strict'),http=require('node:http'),fs=require(
  await page.waitForFunction(()=>document.querySelector('#test-board-rows').textContent.includes('45.0 wpm'));
  assert.ok(!(await board()).includes('Earlier Day'),'the earlier day is replaced, not mixed in');
 
+ // 7. The Keys/word column: a row with no stored word count shows a dash, a
+ // counted row shows its average, never a zero.
+ answer={delay:0,fail:false,rows:[{displayName:'Counted',wpm:50,accuracy:95,keysUsed:40,duration:300,avgWordLength:5.475982532751091},{displayName:'Uncounted',wpm:48,accuracy:95,keysUsed:40,duration:300,avgWordLength:0}]};
+ await page.reload();await openTest();
+ await page.waitForFunction(()=>document.querySelector('#test-board-rows').textContent.includes('Counted'));
+ const cells=await page.locator('#test-board-rows tr').evaluateAll(trs=>trs.map(tr=>[...tr.children].map(td=>td.textContent)));
+ assert.equal(cells[0][4],'5.5','a counted row shows its average word length');
+ assert.equal(cells[1][4],'\u2013','a row with no word count shows a dash, not 0.0');
  assert.deepEqual(errors,[]);await browser.close();await new Promise(r=>server.close(r));
  console.log('test board cache ok: draws the kept board first, refreshes behind it, keeps it when the refresh fails, keeps the empty state, and drops a board from an earlier India-time day');
 })().catch(e=>{console.error(e);process.exit(1)});
