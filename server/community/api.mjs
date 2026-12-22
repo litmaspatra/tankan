@@ -2,7 +2,7 @@ import {authenticate} from './auth.mjs';
 import {validateDisplayName,validateLesson} from './model.mjs';
 const AGE=14*86400000;
 const HEADERS={'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'same-origin'};
-const json=(body,status=200,cache)=>new Response(JSON.stringify(body),{status,headers:cache?{...HEADERS,'Cache-Control':cache}:HEADERS});
+const json=(body,status=200,cache,extra)=>new Response(JSON.stringify(body),{status,headers:{...HEADERS,...(cache?{'Cache-Control':cache}:{}),...(extra||{})}});
 const fields=row=>row?{wpm:row.wpm,accuracy:row.accuracy,keysUsed:row.keys_used??row.distinct_keys}:null;
 const plain=x=>x&&typeof x==='object'&&!Array.isArray(x);
 /* The daily board is the same answer for everybody for a few seconds at a time,
@@ -39,11 +39,13 @@ export async function handle(request,env,{auth=authenticate,now=Date.now(),waitU
     const cache=cacheFor(url),store=cacheStore();
     const keptKey=cache&&store?new Request(url.origin+url.pathname+'?view=rankings&kind='+kind,{method:'GET'}):null;
     if(keptKey){
-     const kept=await store?.match(keptKey);
-     if(kept)return kept;
+     const kept=await store.match(keptKey);
+     if(kept)return new Response(await kept.text(),{status:kept.status,headers:{...Object.fromEntries(kept.headers),'X-Board-Cache':'hit'}});
     }
     const result=await db.prepare("SELECT display_name,public_id,wpm,accuracy,keys_used,duration,avg_word_length FROM (SELECT a.display_name AS display_name,a.public_id AS public_id,l.wpm AS wpm,l.accuracy AS accuracy,l.distinct_keys AS keys_used,l.duration AS duration,l.completed_at AS completed_at,CASE WHEN l.words>0 THEN CAST(l.chars AS REAL)/l.words ELSE 0 END AS avg_word_length,ROW_NUMBER() OVER (PARTITION BY l.uid ORDER BY l.wpm DESC,l.accuracy DESC,l.completed_at DESC) AS rn FROM community_lessons l JOIN community_accounts a ON a.uid=l.uid WHERE a.joined=1 AND l.review_status='accepted' AND l.completed_at>=? "+filter+") WHERE rn=1 ORDER BY wpm DESC,accuracy DESC,completed_at ASC,public_id ASC LIMIT 20").bind(istStart).all();
-    const answer=json({day:'Asia/Kolkata',kind,maxEntries:20,rows:result.results.map(row=>({displayName:row.display_name,id:row.public_id,wpm:row.wpm,accuracy:row.accuracy,keysUsed:row.keys_used,duration:row.duration,avgWordLength:row.avg_word_length}))},200,cache||undefined);
+    /* X-Board-Cache says whether this answer came from the kept copy, so a
+       change in the board's speed can be checked against it. */
+    const answer=json({day:'Asia/Kolkata',kind,maxEntries:20,rows:result.results.map(row=>({displayName:row.display_name,id:row.public_id,wpm:row.wpm,accuracy:row.accuracy,keysUsed:row.keys_used,duration:row.duration,avgWordLength:row.avg_word_length}))},200,cache||undefined,{'X-Board-Cache':'miss'});
     if(keptKey){
      const put=store.put(keptKey,answer.clone());
      if(waitUntil)waitUntil(put);else await put;

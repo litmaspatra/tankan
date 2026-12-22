@@ -89,9 +89,9 @@ const assert=require('node:assert/strict'),fs=require('node:fs');const {Database
  // not kept: one visitor's fresh answer never displaces what everyone gets.
  const kept=new Map();const cacheStub={default:{async match(req){return kept.has(req.url)?new Response(kept.get(req.url),{status:200,headers:{'content-type':'application/json'}}):undefined;},async put(req,res){kept.set(req.url,await res.text());}}};globalThis.caches=cacheStub;
  let reads=0;const countingDb={prepare(q){if(/ROW_NUMBER/.test(q))reads++;return db.prepare(q);},batch:s=>db.batch(s)};
- const readBoard=async query=>{const r=await handle(new Request('https://tankan.in/api/community'+query),{COMMUNITY_DB:countingDb},{auth,now});return {status:r.status,data:await r.json(),cache:r.headers.get('cache-control')};};
- const first=await readBoard('?view=rankings&kind=test');assert.equal(reads,1,'the first board read runs the query');assert.ok(first.data.rows.length>0);
- const second=await readBoard('?view=rankings&kind=test');assert.equal(reads,1,'the kept board is served without another query');assert.deepEqual(second.data.rows,first.data.rows,'the kept board is the same board');
+ const readBoard=async query=>{const r=await handle(new Request('https://tankan.in/api/community'+query),{COMMUNITY_DB:countingDb},{auth,now});return {status:r.status,data:await r.json(),cache:r.headers.get('cache-control'),from:r.headers.get('x-board-cache')};};
+ const first=await readBoard('?view=rankings&kind=test');assert.equal(reads,1,'the first board read runs the query');assert.equal(first.from,'miss');assert.ok(first.data.rows.length>0);
+ const second=await readBoard('?view=rankings&kind=test');assert.equal(reads,1,'the kept board is served without another query');assert.equal(second.from,'hit');assert.deepEqual(second.data.rows,first.data.rows,'the kept board is the same board');
  await readBoard('?view=rankings&kind=test&fresh=1');assert.equal(reads,2,'a fresh read runs the query again');
  await readBoard('?view=rankings&kind=test&fresh=2');assert.equal(reads,3,'a fresh read never overwrites the kept board with its own answer');
  assert.equal((await readBoard('?view=rankings&kind=test')).data.rows[0].wpm,first.data.rows[0].wpm,'the kept board survives a fresh read');
