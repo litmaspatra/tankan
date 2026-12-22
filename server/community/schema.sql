@@ -9,7 +9,7 @@ CREATE TABLE IF NOT EXISTS community_lessons (
  completed_at INTEGER NOT NULL, score INTEGER NOT NULL, wpm REAL NOT NULL,
  accuracy REAL NOT NULL, chars INTEGER NOT NULL, distinct_keys INTEGER NOT NULL,
  kind TEXT NOT NULL DEFAULT 'practice' CHECK(kind IN ('practice','test')),
- duration INTEGER NOT NULL DEFAULT 0,
+ duration INTEGER NOT NULL DEFAULT 0, words INTEGER NOT NULL DEFAULT 0,
  review_status TEXT NOT NULL CHECK(review_status IN ('accepted','pending','rejected')),
  review_reason TEXT, PRIMARY KEY(uid,lesson_id),
  FOREIGN KEY(uid) REFERENCES community_accounts(uid)
