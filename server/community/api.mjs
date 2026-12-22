@@ -12,7 +12,6 @@ const plain=x=>x&&typeof x==='object'&&!Array.isArray(x);
    the kept copy. Pages does not put function answers in the CDN cache by itself,
    so the board is kept in the runtime's own cache. */
 const BOARD_CACHE='public, max-age=30, s-maxage=30';
-const cacheFor=url=>url.searchParams.get('fresh')?null:BOARD_CACHE;
 const cacheStore=()=>{try{return typeof caches==='undefined'?null:(caches.default||null);}catch(_){return null;}};
 export async function handle(request,env,{auth=authenticate,now=Date.now(),waitUntil}={}){
  if(!env?.COMMUNITY_DB)return json({error:'Community setup is not complete yet.'},503);
@@ -36,9 +35,9 @@ export async function handle(request,env,{auth=authenticate,now=Date.now(),waitU
     /* The kept copy lives under the board's own address, without the per-device
        fresh key, so one visitor's fresh read never displaces what everyone else
        is served. */
-    const cache=cacheFor(url),store=cacheStore();
-    const keptKey=cache&&store?new Request(url.origin+url.pathname+'?view=rankings&kind='+kind,{method:'GET'}):null;
-    if(keptKey){
+    const fresh=url.searchParams.has('fresh'),store=cacheStore();
+    const keptKey=store?new Request(url.origin+url.pathname+'?view=rankings&kind='+kind,{method:'GET'}):null;
+    if(keptKey&&!fresh){
      const kept=await store.match(keptKey);
      if(kept){
       const headers=new Headers(kept.headers);headers.set('x-board-cache','hit');
@@ -46,11 +45,16 @@ export async function handle(request,env,{auth=authenticate,now=Date.now(),waitU
      }
     }
     const result=await db.prepare("SELECT display_name,public_id,wpm,accuracy,keys_used,duration,avg_word_length FROM (SELECT a.display_name AS display_name,a.public_id AS public_id,l.wpm AS wpm,l.accuracy AS accuracy,l.distinct_keys AS keys_used,l.duration AS duration,l.completed_at AS completed_at,CASE WHEN l.words>0 THEN CAST(l.chars AS REAL)/l.words ELSE 0 END AS avg_word_length,ROW_NUMBER() OVER (PARTITION BY l.uid ORDER BY l.wpm DESC,l.accuracy DESC,l.completed_at DESC) AS rn FROM community_lessons l JOIN community_accounts a ON a.uid=l.uid WHERE a.joined=1 AND l.review_status='accepted' AND l.completed_at>=? "+filter+") WHERE rn=1 ORDER BY wpm DESC,accuracy DESC,completed_at ASC,public_id ASC LIMIT 20").bind(istStart).all();
+    const body={day:'Asia/Kolkata',kind,maxEntries:20,rows:result.results.map(row=>({displayName:row.display_name,id:row.public_id,wpm:row.wpm,accuracy:row.accuracy,keysUsed:row.keys_used,duration:row.duration,avgWordLength:row.avg_word_length}))};
     /* X-Board-Cache says whether this answer came from the kept copy, so a
-       change in the board's speed can be checked against it. */
-    const answer=json({day:'Asia/Kolkata',kind,maxEntries:20,rows:result.results.map(row=>({displayName:row.display_name,id:row.public_id,wpm:row.wpm,accuracy:row.accuracy,keysUsed:row.keys_used,duration:row.duration,avgWordLength:row.avg_word_length}))},200,cache||undefined,{'X-Board-Cache':'miss'});
+       change in the board's speed can be checked against it. A fresh read is
+       never served from the kept copy, and is never kept in the reader's own
+       cache, but it does replace the kept copy: the row it just carried is the
+       newest board there is, and everyone else should see it at once instead of
+       waiting out the older copy. */
+    const answer=json(body,200,fresh?undefined:BOARD_CACHE,{'X-Board-Cache':fresh?'fresh':'miss'});
     if(keptKey){
-     const put=store.put(keptKey,answer.clone());
+     const put=store.put(keptKey,json(body,200,BOARD_CACHE));
      if(waitUntil)waitUntil(put);else await put;
     }
     return answer;

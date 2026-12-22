@@ -588,8 +588,10 @@
         try {
             const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode([ts, chars, errors, Math.round(secs * 100), score].join(':')));
             const id = Array.from(new Uint8Array(digest), v => v.toString(16).padStart(2, '0')).join('');
-            await share({ id, wpm, acc, chars, errors, seconds: secs, distinctKeys: run.distinct.size, words: run.words, ts, score, kind: 'test', duration: T.mode });
-            loadBoard(true);
+            /* The board under the result only moves once the API has taken the
+               row: a rejected or failed submit leaves it exactly as it was. */
+            const result = await share({ id, wpm, acc, chars, errors, seconds: secs, distinctKeys: run.distinct.size, words: run.words, ts, score, kind: 'test', duration: T.mode });
+            if (result && result.shared) await loadBoard(true);
         } catch { /* signed out, or the community API is off: the test itself is unaffected */ }
     }
 

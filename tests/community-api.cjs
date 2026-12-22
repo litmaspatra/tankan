@@ -94,7 +94,11 @@ const assert=require('node:assert/strict'),fs=require('node:fs');const {Database
  const second=await readBoard('?view=rankings&kind=test');assert.equal(reads,1,'the kept board is served without another query');assert.equal(second.from,'hit');assert.deepEqual(second.data.rows,first.data.rows,'the kept board is the same board');
  await readBoard('?view=rankings&kind=test&fresh=1');assert.equal(reads,2,'a fresh read runs the query again');
  await readBoard('?view=rankings&kind=test&fresh=2');assert.equal(reads,3,'a fresh read never overwrites the kept board with its own answer');
- assert.equal((await readBoard('?view=rankings&kind=test')).data.rows[0].wpm,first.data.rows[0].wpm,'the kept board survives a fresh read');
+ // A fresh read replaces the kept copy: the row it just carried is the newest
+ // board there is, so the next visitor is not shown the older one.
+ await call({action:'sync',lessons:[tless('test_after_fresh_read_1',66,99,300,60)]});
+ const freshNow=await readBoard('?view=rankings&kind=test&fresh=9');assert.equal(freshNow.from,'fresh','a fresh read is never served from the kept copy');assert.equal(freshNow.data.rows[0].wpm,66);
+ const afterFresh=await readBoard('?view=rankings&kind=test');assert.equal(afterFresh.from,'hit','the fresh read replaced the kept copy');assert.equal(afterFresh.data.rows[0].wpm,66,'the kept board carries the row the fresh read just returned');
  delete globalThis.caches;
  console.log('community API ok: real SQLite, opt-in/opt-out, duplicate-name identity/ownership, public allowlist, practice 95%-accuracy/50-unit/10-key eligibility, test board counts every timed 5/10 min run, speed ranking with accuracy tie-break, key-variety shown not scored, top20, one best/user, expiry, deduplication, invalid/legacy rejection, auth, daily India-time board, short edge cache with a fresh read after sharing');
 })().catch(e=>{console.error(e);process.exit(1)});
