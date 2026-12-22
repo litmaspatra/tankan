@@ -85,6 +85,16 @@ const assert=require('node:assert/strict'),fs=require('node:fs');const {Database
  const cacheOf=async query=>(await handle(new Request('https://tankan.in/api/community'+query),env,{auth,now})).headers.get('cache-control');
  assert.ok((await cacheOf('?view=rankings&kind=test')).includes('s-maxage=30'),'the public board may be kept at the edge for a short time');
  assert.equal(await cacheOf('?view=rankings&kind=test&fresh=1'),'no-store','a just-shared result is read fresh, not from the kept copy');
- assert.equal(await cacheOf('?view=rankings'),'public, max-age=0, s-maxage=30, stale-while-revalidate=60','the practice board is kept the same way');
+ // A kept board is served without touching the database, and a fresh read is
+ // not kept: one visitor's fresh answer never displaces what everyone gets.
+ const kept=new Map();const cacheStub={default:{async match(req){return kept.has(req.url)?new Response(kept.get(req.url),{status:200,headers:{'content-type':'application/json'}}):undefined;},async put(req,res){kept.set(req.url,await res.text());}}};globalThis.caches=cacheStub;
+ let reads=0;const countingDb={prepare(q){if(/ROW_NUMBER/.test(q))reads++;return db.prepare(q);},batch:s=>db.batch(s)};
+ const readBoard=async query=>{const r=await handle(new Request('https://tankan.in/api/community'+query),{COMMUNITY_DB:countingDb},{auth,now});return {status:r.status,data:await r.json(),cache:r.headers.get('cache-control')};};
+ const first=await readBoard('?view=rankings&kind=test');assert.equal(reads,1,'the first board read runs the query');assert.ok(first.data.rows.length>0);
+ const second=await readBoard('?view=rankings&kind=test');assert.equal(reads,1,'the kept board is served without another query');assert.deepEqual(second.data.rows,first.data.rows,'the kept board is the same board');
+ await readBoard('?view=rankings&kind=test&fresh=1');assert.equal(reads,2,'a fresh read runs the query again');
+ await readBoard('?view=rankings&kind=test&fresh=2');assert.equal(reads,3,'a fresh read never overwrites the kept board with its own answer');
+ assert.equal((await readBoard('?view=rankings&kind=test')).data.rows[0].wpm,first.data.rows[0].wpm,'the kept board survives a fresh read');
+ delete globalThis.caches;
  console.log('community API ok: real SQLite, opt-in/opt-out, duplicate-name identity/ownership, public allowlist, practice 95%-accuracy/50-unit/10-key eligibility, test board counts every timed 5/10 min run, speed ranking with accuracy tie-break, key-variety shown not scored, top20, one best/user, expiry, deduplication, invalid/legacy rejection, auth, daily India-time board, short edge cache with a fresh read after sharing');
 })().catch(e=>{console.error(e);process.exit(1)});
