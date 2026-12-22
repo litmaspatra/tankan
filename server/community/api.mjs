@@ -2,9 +2,16 @@ import {authenticate} from './auth.mjs';
 import {validateDisplayName,validateLesson} from './model.mjs';
 const AGE=14*86400000;
 const HEADERS={'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'same-origin'};
-const json=(body,status=200)=>new Response(JSON.stringify(body),{status,headers:HEADERS});
+const json=(body,status=200,cache)=>new Response(JSON.stringify(body),{status,headers:cache?{...HEADERS,'Cache-Control':cache}:HEADERS});
 const fields=row=>row?{wpm:row.wpm,accuracy:row.accuracy,keysUsed:row.keys_used??row.distinct_keys}:null;
 const plain=x=>x&&typeof x==='object'&&!Array.isArray(x);
+/* The daily board is the same answer for everybody for a few seconds at a time,
+   so the edge may keep it that long: a repeat visit then skips both the function
+   and the D1 query. A device that has only now shared a result asks with its own
+   cache key (&fresh=...), so its new row shows at once instead of waiting out
+   the kept copy. */
+const BOARD_CACHE='public, max-age=0, s-maxage=30, stale-while-revalidate=60';
+const cacheFor=url=>url.searchParams.get('fresh')?'no-store':BOARD_CACHE;
 export async function handle(request,env,{auth=authenticate,now=Date.now()}={}){
  if(!env?.COMMUNITY_DB)return json({error:'Community setup is not complete yet.'},503);
  const db=env.COMMUNITY_DB,url=new URL(request.url),cutoff=now-AGE;
@@ -25,7 +32,7 @@ export async function handle(request,env,{auth=authenticate,now=Date.now()}={}){
     const istStart=Math.floor((now+19800000)/86400000)*86400000-19800000;
     const filter=kind==='test'?"AND l.kind='test' AND l.duration IN (300,600)":"AND l.kind='practice' AND l.accuracy>=95";
     const result=await db.prepare("SELECT display_name,public_id,wpm,accuracy,keys_used,duration,avg_word_length FROM (SELECT a.display_name AS display_name,a.public_id AS public_id,l.wpm AS wpm,l.accuracy AS accuracy,l.distinct_keys AS keys_used,l.duration AS duration,l.completed_at AS completed_at,CASE WHEN l.words>0 THEN CAST(l.chars AS REAL)/l.words ELSE 0 END AS avg_word_length,ROW_NUMBER() OVER (PARTITION BY l.uid ORDER BY l.wpm DESC,l.accuracy DESC,l.completed_at DESC) AS rn FROM community_lessons l JOIN community_accounts a ON a.uid=l.uid WHERE a.joined=1 AND l.review_status='accepted' AND l.completed_at>=? "+filter+") WHERE rn=1 ORDER BY wpm DESC,accuracy DESC,completed_at ASC,public_id ASC LIMIT 20").bind(istStart).all();
-    return json({day:'Asia/Kolkata',kind,maxEntries:20,rows:result.results.map(row=>({displayName:row.display_name,id:row.public_id,wpm:row.wpm,accuracy:row.accuracy,keysUsed:row.keys_used,duration:row.duration,avgWordLength:row.avg_word_length}))});
+    return json({day:'Asia/Kolkata',kind,maxEntries:20,rows:result.results.map(row=>({displayName:row.display_name,id:row.public_id,wpm:row.wpm,accuracy:row.accuracy,keysUsed:row.keys_used,duration:row.duration,avgWordLength:row.avg_word_length}))},200,cacheFor(url));
    }
    if(view==='profile'){
     const id=url.searchParams.get('id');if(!/^[a-f0-9]{32}$/.test(id||''))return json({error:'Public profile not found.'},404);

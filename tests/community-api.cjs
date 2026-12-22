@@ -80,5 +80,11 @@ const assert=require('node:assert/strict'),fs=require('node:fs');const {Database
  tb=(await call(null,'?view=rankings&kind=test')).data;assert.equal(tb.rows.length,1,'a better run replaces the earlier one, not a second row');assert.equal(tb.rows[0].wpm,42);assert.equal(tb.rows[0].duration,600);
  await call({action:'sync',lessons:[tless('test_worse_run_123456',12,80,300)]});
  tb=(await call(null,'?view=rankings&kind=test')).data;assert.equal(tb.rows.length,1);assert.equal(tb.rows[0].wpm,42,'the best of the day is the one shown');
- console.log('community API ok: real SQLite, opt-in/opt-out, duplicate-name identity/ownership, public allowlist, practice 95%-accuracy/50-unit/10-key eligibility, test board counts every timed 5/10 min run, speed ranking with accuracy tie-break, key-variety shown not scored, top20, one best/user, expiry, deduplication, invalid/legacy rejection, auth, daily India-time board');
+ // The daily board may be kept briefly at the edge; a device that has only now
+ // shared a result asks with its own cache key and must read the board fresh.
+ const cacheOf=async query=>(await handle(new Request('https://tankan.in/api/community'+query),env,{auth,now})).headers.get('cache-control');
+ assert.ok((await cacheOf('?view=rankings&kind=test')).includes('s-maxage=30'),'the public board may be kept at the edge for a short time');
+ assert.equal(await cacheOf('?view=rankings&kind=test&fresh=1'),'no-store','a just-shared result is read fresh, not from the kept copy');
+ assert.equal(await cacheOf('?view=rankings'),'public, max-age=0, s-maxage=30, stale-while-revalidate=60','the practice board is kept the same way');
+ console.log('community API ok: real SQLite, opt-in/opt-out, duplicate-name identity/ownership, public allowlist, practice 95%-accuracy/50-unit/10-key eligibility, test board counts every timed 5/10 min run, speed ranking with accuracy tie-break, key-variety shown not scored, top20, one best/user, expiry, deduplication, invalid/legacy rejection, auth, daily India-time board, short edge cache with a fresh read after sharing');
 })().catch(e=>{console.error(e);process.exit(1)});
