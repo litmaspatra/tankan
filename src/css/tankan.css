@@ -1493,6 +1493,28 @@ html.focus-mode.focus-test .test-canvas.focus-canvas{display:flex;flex-direction
 html.focus-mode.focus-test #test-settings{position:relative;z-index:1201}
 html.focus-mode.focus-test #test-settings>*:not(#test-focus-toggle){opacity:0;visibility:hidden;transition:opacity .3s ease,visibility 0s linear .3s}
 html.focus-mode.focus-test #test-focus-toggle{position:fixed;top:10px;right:12px;z-index:1202}
+/* Test focus mode keeps the whole tab in the page flow instead of pinning the
+   canvas over it (Kartik 2026-12-23). A fixed canvas drew the leaderboard
+   across the typing text, and on a finished test the page could not be
+   scrolled at all, so the result card, the share buttons, the graph and the
+   board underneath were unreachable. Now the canvas grows to fill the screen
+   inside the column, the board follows it in normal flow, and the results
+   screen scrolls to its end. Practice focus mode is unchanged: it still uses
+   the pinned, gliding canvas above. */
+html.focus-mode.focus-test header,html.focus-mode.focus-test footer{display:none}
+html.focus-mode.focus-test body{overflow-y:auto;overflow-x:hidden}
+html.focus-mode.focus-test main{padding:0 24px;gap:0}
+html.focus-mode.focus-test #panel-test .tst-body{min-height:100vh;min-height:100dvh;padding-bottom:18px;box-sizing:border-box}
+html.focus-mode.focus-test #test-play{display:flex;flex-direction:column;flex:1 1 0;min-height:0}
+/* The results screen hides #test-play with [hidden]; the flex display above
+   must not bring it back. */
+html.focus-mode.focus-test #test-play[hidden]{display:none}
+/* flex-basis 0, not auto: the canvas takes the space left in the column
+   instead of growing to the height of the whole passage. That keeps the
+   screen one screenful and lets the text scroll inside the canvas. */
+html.focus-mode.focus-test #test-canvas{flex:1 1 0;min-height:170px;margin-top:0}
+html.focus-mode.focus-test #test-canvas.focus-canvas{overflow:visible}
+@media(max-width:650px){html.focus-mode.focus-test main{padding:0 12px!important}}
 
 @media (prefers-reduced-motion:reduce){
   .typing-canvas,.typing-canvas.focus-canvas,.text-stream-container,header,footer,
