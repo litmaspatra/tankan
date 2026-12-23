@@ -362,7 +362,7 @@
         // the visible choppiness on exit.
         let focusMode=false,focusRect=null,focusPlaceholder=null,focusTarget='practice';
         const FOCUS_SIDE=12;
-        // Test focus sits the typing block in the middle of the screen instead
+        // Practice focus sits the paragraph in the middle of the screen instead
         // of hugging the top (Kartik 2026-12-19): the same clear band above and
         // below, about 190px each on a desktop, so the block reads as centred.
         // A short window shrinks the band rather than pushing text off screen.
@@ -372,29 +372,39 @@
             return {top:pad,left:Math.round((w-width)/2),width,height:Math.max(160,window.innerHeight-2*pad)};
         };
         const applyCanvasRect=(cv,r)=>{cv.style.top=r.top+'px';cv.style.left=r.left+'px';cv.style.width=r.width+'px';cv.style.height=r.height+'px';};
-        // Shared by Practice and Test: the target picks which canvas glides to
-        // the full screen area. Test uses its own button and its own chrome to
-        // hide, so the two never fight over the same element (Kartik 2026-12-19).
+        // Shared by Practice and Test: the target picks which canvas fills the
+        // screen. Practice glides its pinned canvas; Test uses its own button
+        // and its own chrome to hide, so the two never fight over the same
+        // element (Kartik 2026-12-19).
+        // The Test tab does not pin its canvas: the board has to stay below the
+        // text and the results screen has to scroll, and a fixed canvas floats
+        // over both (Kartik 2026-12-23 - the board was drawn across the text,
+        // and a finished test could not be scrolled). Test focus only toggles
+        // the classes and real fullscreen; the .focus-test rules in the
+        // stylesheet grow the canvas to fill the screen in the page flow.
         const setFocusMode=(on,target)=>{
             const which=target||(on?'practice':focusTarget);
             const isTest=which==='test';
+            const flowOnly=isTest;
             const cv=$id(isTest?'test-canvas':'typing-canvas'),b=$id(isTest?'test-focus-toggle':'focus-toggle');
             if(!cv)return;
             if(on){
                 focusTarget=which;
                 focusMode=true;
-                const r=cv.getBoundingClientRect(),cs=getComputedStyle(cv);
-                focusRect={top:r.top,left:r.left,width:r.width,height:r.height};
-                focusPlaceholder=document.createElement('div');
-                focusPlaceholder.style.cssText=`height:${r.height}px;margin:${cs.margin};flex:0 0 auto;visibility:hidden;pointer-events:none`;
-                cv.parentNode.insertBefore(focusPlaceholder,cv);
-                cv.style.position='fixed';cv.style.margin='0';cv.style.zIndex='100';
-                applyCanvasRect(cv,focusRect);
+                if(!flowOnly){
+                    const r=cv.getBoundingClientRect(),cs=getComputedStyle(cv);
+                    focusRect={top:r.top,left:r.left,width:r.width,height:r.height};
+                    focusPlaceholder=document.createElement('div');
+                    focusPlaceholder.style.cssText=`height:${r.height}px;margin:${cs.margin};flex:0 0 auto;visibility:hidden;pointer-events:none`;
+                    cv.parentNode.insertBefore(focusPlaceholder,cv);
+                    cv.style.position='fixed';cv.style.margin='0';cv.style.zIndex='100';
+                    applyCanvasRect(cv,focusRect);
+                }
                 cv.classList.add('focus-canvas');
                 document.documentElement.classList.add('focus-mode');
                 document.documentElement.classList.toggle('focus-test',isTest);
                 if(b){b.textContent='\u2715';b.title='Exit focus mode (Esc)';}
-                requestAnimationFrame(()=>requestAnimationFrame(()=>{if(focusMode)applyCanvasRect(cv,focusTargetRect(focusTarget));}));
+                if(!flowOnly)requestAnimationFrame(()=>requestAnimationFrame(()=>{if(focusMode)applyCanvasRect(cv,focusTargetRect(focusTarget));}));
                 // Real fullscreen, not only an in-page overlay (Kartik
                 // 2026-11-20). The click on the toggle is the user gesture;
                 // a denial (or file://) just leaves the overlay mode.
@@ -405,19 +415,25 @@
                 document.documentElement.classList.remove('focus-mode');
                 document.documentElement.classList.remove('focus-test');
                 if(b){b.textContent='\u26F6';b.title=isTest?'Focus mode: show only the test text':'Focus mode: show only the typing text';}
-                // Glide back to the placeholder's live rect (it tracks the
-                // layout even after a resize), then land in the flow.
-                const target=focusPlaceholder?(()=>{const r=focusPlaceholder.getBoundingClientRect();return {top:r.top,left:r.left,width:r.width,height:r.height};})():focusRect;
-                if(target)applyCanvasRect(cv,target); // glides back; .focus-canvas still on
-                // Land just after the .38s glide ends. A timer (not
-                // transitionend) so reduced-motion and re-entry behave:
-                // if focus mode was re-entered meanwhile, do nothing.
-                setTimeout(()=>{
-                    if(focusMode)return;
-                    if(focusPlaceholder){focusPlaceholder.remove();focusPlaceholder=null;}
+                if(flowOnly){
+                    // Nothing was pinned or animated, so drop the class at once.
                     cv.classList.remove('focus-canvas');
                     cv.style.position='';cv.style.top='';cv.style.left='';cv.style.width='';cv.style.height='';cv.style.margin='';cv.style.zIndex='';
-                },420);
+                }else{
+                    // Glide back to the placeholder's live rect (it tracks the
+                    // layout even after a resize), then land in the flow.
+                    const target=focusPlaceholder?(()=>{const r=focusPlaceholder.getBoundingClientRect();return {top:r.top,left:r.left,width:r.width,height:r.height};})():focusRect;
+                    if(target)applyCanvasRect(cv,target); // glides back; .focus-canvas still on
+                    // Land just after the .38s glide ends. A timer (not
+                    // transitionend) so reduced-motion and re-entry behave:
+                    // if focus mode was re-entered meanwhile, do nothing.
+                    setTimeout(()=>{
+                        if(focusMode)return;
+                        if(focusPlaceholder){focusPlaceholder.remove();focusPlaceholder=null;}
+                        cv.classList.remove('focus-canvas');
+                        cv.style.position='';cv.style.top='';cv.style.left='';cv.style.width='';cv.style.height='';cv.style.margin='';cv.style.zIndex='';
+                    },420);
+                }
             }
             const back=isTest?$id('test-input'):el.hiddenInput;
             if(back)back.focus({preventScroll:true});
@@ -429,7 +445,9 @@
         // Esc inside native fullscreen is consumed by the browser: it exits
         // fullscreen without a keydown. Sync the overlay state back off.
         document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&focusMode)setFocusMode(false);});
-        window.addEventListener('resize',()=>{if(focusMode)applyCanvasRect($id(focusTarget==='test'?'test-canvas':'typing-canvas'),focusTargetRect(focusTarget));});
+        // Only the pinned Practice canvas needs its rect re-applied on resize;
+        // the Test layout follows the window by itself.
+        window.addEventListener('resize',()=>{if(focusMode&&focusTarget!=='test')applyCanvasRect($id('typing-canvas'),focusTargetRect(focusTarget));});
         document.querySelectorAll('input[name=snd]').forEach(r=>r.onchange=()=>{if(r.value==='none'){soundEnabled=false;}else{opts.soundMode=r.value;soundEnabled=true;}updateSoundUI();applyOpts(false);saveStorage();sound.click();});
         $id('opt-volume').oninput=e=>{opts.volume=parseInt(e.target.value,10);$id('opt-volume-val').textContent=opts.volume+'%';};
         $id('opt-volume').onchange=()=>{saveStorage();sound.click();};
